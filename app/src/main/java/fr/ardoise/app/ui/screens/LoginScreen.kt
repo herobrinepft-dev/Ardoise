@@ -1,5 +1,7 @@
 package fr.ardoise.app.ui.screens
 
+import androidx.compose.ui.graphics.graphicsLayer
+import kotlinx.coroutines.launch
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -60,9 +62,30 @@ fun LoginScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Spacer(Modifier.height(56.dp))
+            // Easter egg: tap the logo 5 times for a barrel roll.
+            val ctx = androidx.compose.ui.platform.LocalContext.current
+            val spin = remember { androidx.compose.animation.core.Animatable(0f) }
+            val scope = rememberCoroutineScope()
+            var logoTaps by remember { mutableIntStateOf(0) }
             Box(
-                Modifier.size(88.dp).clip(RoundedCornerShape(28.dp))
-                    .background(Brush.linearGradient(listOf(cs.primary, cs.tertiary))),
+                Modifier.size(88.dp)
+                    .graphicsLayer { rotationZ = spin.value; val k = 1f + 0.15f * kotlin.math.sin(Math.toRadians(spin.value / 2.0)).toFloat(); scaleX = k; scaleY = k }
+                    .clip(RoundedCornerShape(28.dp))
+                    .background(Brush.linearGradient(listOf(cs.primary, cs.tertiary)))
+                    .clickable(
+                        interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                        indication = null,
+                    ) {
+                        if (++logoTaps >= 5 && !spin.isRunning) {
+                            logoTaps = 0
+                            fr.ardoise.app.data.EasterEggs.find(ctx, fr.ardoise.app.data.EasterEggs.Egg.LOGO, celebrate = false)
+                            scope.launch {
+                                spin.snapTo(0f)
+                                spin.animateTo(720f, androidx.compose.animation.core.tween(1200, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+                                spin.snapTo(0f)
+                            }
+                        }
+                    },
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(Icons.Rounded.AutoStories, null, tint = Color.White, modifier = Modifier.size(44.dp))

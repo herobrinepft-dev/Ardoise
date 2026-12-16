@@ -32,6 +32,12 @@ data class Release(
 object Changelog {
     val entries = listOf(
         Release(
+            "1.5.0", "Surprises cachées", """
+- **Easter eggs** : Ardoise cache désormais une dizaine de petites surprises… à toi de les trouver ! 🥚
+- Confettis, citations, saisons : certains jours de l'année, l'application se déguise.
+""".trim(), LocalDate.of(2026, 12, 16),
+        ),
+        Release(
             "1.4.0", "Mode démo", """
 - **Découvrir sans compte** : un bouton sur l'écran de connexion ouvre Ardoise avec un élève et des données fictifs (notes, emploi du temps, devoirs, messages, vie scolaire).
 - Toutes les fonctions s'essaient en démo : moyennes et simulateur, cours en direct, widget, assistant IA, Parcoursup, montre.

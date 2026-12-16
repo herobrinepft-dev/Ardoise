@@ -1,5 +1,11 @@
 package fr.ardoise.app.ui.screens
 
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import fr.ardoise.app.data.EasterEggs
+import fr.ardoise.app.ui.components.ShakeDetector
+import fr.ardoise.app.ui.components.SnowOverlay
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -79,7 +85,24 @@ fun HomeScreen(vm: AppViewModel, nav: Nav) {
         else -> "Bonsoir"
     }
 
+    val ctx = LocalContext.current
+    var quote by remember { mutableStateOf<String?>(null) }
+    ShakeDetector { if (!EasterEggs.find(ctx, EasterEggs.Egg.SHAKE)) EasterEggs.fireConfetti() }
+    quote?.let { q ->
+        AlertDialog(
+            onDismissRequest = { quote = null },
+            icon = { Text("💬", fontSize = 28.sp) },
+            text = { Text(q, style = MaterialTheme.typography.bodyLarge) },
+            confirmButton = { TextButton(onClick = { quote = null }) { Text("Merci !") } },
+            dismissButton = { TextButton(onClick = { quote = (EasterEggs.quotes - q).random() }) { Text("Une autre") } },
+        )
+    }
+
     PullToRefreshBox(isRefreshing = refreshing, onRefresh = { vm.refreshAll() }, modifier = Modifier.fillMaxSize()) {
+        if (EasterEggs.snowing(now)) SnowOverlay(
+            color = if (fr.ardoise.app.ui.theme.LocalIsDark.current) androidx.compose.ui.graphics.Color.White.copy(alpha = 0.5f)
+            else androidx.compose.ui.graphics.Color(0xFF94A3B8).copy(alpha = 0.45f),
+        )
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
             item {
                 Row(
@@ -92,9 +115,22 @@ fun HomeScreen(vm: AppViewModel, nav: Nav) {
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.primary,
                         )
+                        val name = if (firstName.isNotBlank()) ", ${firstName.lowercase().cap()}" else ""
+                        val season = remember(today) { EasterEggs.season() }
                         Text(
-                            "$greeting${if (firstName.isNotBlank()) ", ${firstName.lowercase().cap()}" else ""}",
+                            when {
+                                season != null -> "${season.greeting}$name ${season.emoji}"
+                                EasterEggs.isNight(now) -> "Il est tard$name 🌙"
+                                EasterEggs.isWeekendSoon(now) -> "Bon week-end$name 🎉"
+                                else -> "$greeting$name"
+                            },
                             style = MaterialTheme.typography.headlineMedium,
+                            modifier = Modifier.pointerInput(Unit) {
+                                detectTapGestures(onLongPress = {
+                                    EasterEggs.find(ctx, EasterEggs.Egg.GREETING, celebrate = false)
+                                    quote = EasterEggs.quotes.random()
+                                })
+                            },
                         )
                         if (student != null) Text(
                             listOf(if (account.isParent) student.fullName else null, student.className, student.school)

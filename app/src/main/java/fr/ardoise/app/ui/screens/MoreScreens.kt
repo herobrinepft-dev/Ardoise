@@ -150,10 +150,28 @@ fun MoreScreen(vm: AppViewModel, nav: Nav) {
                 }
             }
             item {
+                val ctx = androidx.compose.ui.platform.LocalContext.current
+                var taps by remember { mutableIntStateOf(0) }
+                var lastTap by remember { mutableLongStateOf(0L) }
                 Text(
                     "Ardoise ${Updates.current} · client indépendant, non affilié à École Directe ni à Aplim.",
                     style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.fillMaxWidth().padding(24.dp),
+                    modifier = Modifier.fillMaxWidth()
+                        .clickable(
+                            interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                            indication = null,
+                        ) {
+                            val eggs = fr.ardoise.app.data.EasterEggs
+                            val now = System.currentTimeMillis()
+                            taps = if (now - lastTap > 1500) 1 else taps + 1
+                            lastTap = now
+                            eggs.load(ctx)
+                            when {
+                                taps >= 7 -> { taps = 0; eggs.find(ctx, fr.ardoise.app.data.EasterEggs.Egg.VERSION); nav.push("eggs") }
+                                taps >= 3 && !eggs.isFound(fr.ardoise.app.data.EasterEggs.Egg.VERSION) -> eggs.message.value = "Encore ${7 - taps} appui${if (7 - taps > 1) "s" else ""}…"
+                            }
+                        }
+                        .padding(24.dp),
                 )
             }
         }

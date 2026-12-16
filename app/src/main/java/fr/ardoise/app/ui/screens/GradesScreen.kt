@@ -1,5 +1,7 @@
 package fr.ardoise.app.ui.screens
 
+import androidx.compose.ui.platform.LocalContext
+import fr.ardoise.app.data.EasterEggs
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -433,11 +435,17 @@ private fun NumField(value: String, onChange: (String) -> Unit, label: String, m
 
 @Composable
 private fun GradeDialog(g: Grade, onDismiss: () -> Unit) {
+    val ctx = LocalContext.current
+    val perfect = (g.on20 ?: 0.0) >= 20.0 && !g.simulated
+    LaunchedEffect(g.id) {
+        if (perfect && !EasterEggs.find(ctx, EasterEggs.Egg.PERFECT)) EasterEggs.fireConfetti()
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(g.title) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (perfect) Text("💯 Note parfaite, bravo !", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     GradePill(g.display, g.on20, g.outOf, big = true)
                     Spacer(Modifier.width(12.dp))

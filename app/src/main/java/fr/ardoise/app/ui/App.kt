@@ -66,6 +66,20 @@ private fun MainShell(vm: AppViewModel, account: Account) {
         snack?.let { snackHost.showSnackbar(it); vm.consumeSnack() }
     }
 
+    // Easter eggs: announcements, confetti and the surprises tied to the date / time.
+    val eggMessage by fr.ardoise.app.data.EasterEggs.message.collectAsStateWithLifecycle()
+    val confetti by fr.ardoise.app.data.EasterEggs.confetti.collectAsStateWithLifecycle()
+    LaunchedEffect(eggMessage) {
+        eggMessage?.let { fr.ardoise.app.data.EasterEggs.message.value = null; snackHost.showSnackbar(it) }
+    }
+    val eggCtx = androidx.compose.ui.platform.LocalContext.current
+    LaunchedEffect(Unit) {
+        val eggs = fr.ardoise.app.data.EasterEggs
+        eggs.load(eggCtx)
+        if (eggs.isNight()) eggs.find(eggCtx, fr.ardoise.app.data.EasterEggs.Egg.NIGHT)
+        else if (eggs.season() != null) eggs.find(eggCtx, fr.ardoise.app.data.EasterEggs.Egg.SEASON)
+    }
+
     BackHandler(enabled = stack.isNotEmpty() || tab != Tab.HOME) {
         if (stack.isNotEmpty()) stack.removeAt(stack.lastIndex) else tab = Tab.HOME
     }
@@ -175,6 +189,7 @@ private fun MainShell(vm: AppViewModel, account: Account) {
                     route == "friends" -> FriendsScreen(vm, nav)
                     route.startsWith("friend:") -> FriendDetailScreen(vm, nav, route.removePrefix("friend:"))
                     route == "parcoursup" -> ParcoursupScreen(vm, nav)
+                    route == "eggs" -> fr.ardoise.app.ui.components.EasterEggsScreen(onBack = nav.pop)
                     route.startsWith("psup:") -> FormationScreen(vm, nav, route.removePrefix("psup:"))
                     else -> HomeScreen(vm, nav)
                 }
@@ -182,6 +197,7 @@ private fun MainShell(vm: AppViewModel, account: Account) {
         }
     }
 
+    fr.ardoise.app.ui.components.ConfettiOverlay(confetti)
     if (showSwitcher) StudentSwitcher(vm, account) { showSwitcher = false }
 }
 

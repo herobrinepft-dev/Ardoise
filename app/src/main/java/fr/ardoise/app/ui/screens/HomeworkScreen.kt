@@ -1,5 +1,7 @@
 package fr.ardoise.app.ui.screens
 
+import androidx.compose.ui.platform.LocalContext
+import fr.ardoise.app.data.EasterEggs
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -37,6 +39,15 @@ fun HomeworkScreen(vm: AppViewModel) {
     val shown = if (filter == 0) all.filter { !it.done } else all
     val grouped = shown.groupBy { it.due }.toSortedMap()
     val doneCount = all.count { it.done }
+
+    // Easter egg: every homework done. Confetti when the last one gets ticked.
+    val ctx = LocalContext.current
+    val allDone = all.isNotEmpty() && doneCount == all.size
+    var wasAllDone by remember { mutableStateOf<Boolean?>(null) }
+    LaunchedEffect(allDone) {
+        if (allDone && !EasterEggs.find(ctx, EasterEggs.Egg.ALL_DONE) && wasAllDone == false) EasterEggs.fireConfetti()
+        wasAllDone = allDone
+    }
 
     Page(
         title = "Devoirs",

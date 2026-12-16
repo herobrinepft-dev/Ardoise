@@ -610,6 +610,16 @@ Donne :
         if (clean.isEmpty() || aiBusy.value) return
         val now = System.currentTimeMillis()
         val user = AiMessage(now, "user", clean, display = display)
+        EasterEggs.secretAnswer(getApplication(), clean)?.let { answer ->
+            conversation.update { c ->
+                c.copy(
+                    messages = c.messages + user + AiMessage(now + 1, "assistant", answer),
+                    title = if (c.messages.none { it.role == "user" }) clean.take(60) else c.title,
+                    updated = now,
+                )
+            }
+            return
+        }
         conversation.update { c ->
             c.copy(
                 messages = c.messages + user,
