@@ -44,6 +44,7 @@ fun ArdoiseApp(vm: AppViewModel) {
             ui = loginUi,
             qcm = (s as? Session.Qcm)?.question,
             onLogin = vm::login,
+            onDemo = vm::startDemo,
             onAnswer = vm::answerQcm,
             onCancelQcm = vm::cancelQcm,
             otherProfiles = vm.otherProfiles(),

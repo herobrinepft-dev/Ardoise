@@ -117,6 +117,23 @@ fun HomeScreen(vm: AppViewModel, nav: Nav) {
                 }
             }
 
+            if (vm.isDemo) item {
+                Surface(
+                    color = MaterialTheme.colorScheme.tertiaryContainer, shape = RoundedCornerShape(18.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+                ) {
+                    Row(Modifier.padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Rounded.Explore, null, tint = MaterialTheme.colorScheme.onTertiaryContainer)
+                        Spacer(Modifier.width(10.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text("Mode démo", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onTertiaryContainer)
+                            Text("Élève et données fictifs", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onTertiaryContainer)
+                        }
+                        TextButton(onClick = { vm.logout() }) { Text("Se connecter") }
+                    }
+                }
+            }
+
             item {
                 val offline = (session as? Session.Ready)?.offline == true || grades.offline
                 StatusBanner(null, offline, grades.updated) { vm.refreshAll() }

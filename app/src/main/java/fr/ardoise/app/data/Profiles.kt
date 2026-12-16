@@ -83,7 +83,7 @@ object Profiles {
 
     /** True when this profile has credentials saved (can be opened without logging in again). */
     fun hasLogin(ctx: Context, id: String): Boolean =
-        ctx.getSharedPreferences("secure_store" + suffixOf(id), Context.MODE_PRIVATE).contains("password")
+        ctx.getSharedPreferences("secure_store" + suffixOf(id), Context.MODE_PRIVATE).let { it.contains("password") || it.contains("demo") }
 
     /** Deletes everything stored for a profile. */
     fun remove(ctx: Context, id: String) {

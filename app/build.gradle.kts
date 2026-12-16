@@ -19,8 +19,8 @@ android {
         applicationId = "fr.ardoise.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 4
-        versionName = "1.3.0"
+        versionCode = 5
+        versionName = "1.4.0"
         // GitHub repository ("owner/name") whose Releases host the APKs. Can be changed in the app.
         buildConfigField("String", "UPDATE_REPO", "\"${project.findProperty("ardoise.updateRepo") ?: ""}\"")
     }

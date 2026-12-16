@@ -42,9 +42,27 @@ class Repository(private val appContext: Context) {
         return cn to cv
     }
 
-    val hasSavedLogin: Boolean get() = secure.get("username") != null && secure.get("password") != null
+    /** Read once: the secure store decrypts through the Android Keystore. */
+    var isDemo: Boolean = secure.get("demo") == "1"
+        private set
+
+    val hasSavedLogin: Boolean get() = isDemo || (secure.get("username") != null && secure.get("password") != null)
+
+    /** Opens Ardoise with a fictional student, without any École Directe account. */
+    fun startDemo(): LoginOutcome {
+        secure.put("demo", "1")
+        isDemo = true
+        api.demo = true
+        api.token = "demo"
+        val data = DemoData.account()
+        val acc = Account.parse(data)
+        account = acc
+        cache.put("account", data.toString())
+        return LoginOutcome.LoggedIn(acc)
+    }
 
     suspend fun login(username: String, password: String, remember: Boolean): LoginOutcome {
+        if (isDemo) { secure.put("demo", null); isDemo = false; api.demo = false; cache.clear() }
         sessionCreds = username to password
         pendingRemember = remember
         return when (val r = api.login(username, password, storedFa())) {
@@ -78,6 +96,7 @@ class Repository(private val appContext: Context) {
 
     /** Silent login at startup; falls back to the cached account when offline. */
     suspend fun autoLogin(): LoginOutcome? {
+        if (isDemo) return startDemo()
         val u = secure.get("username") ?: return null
         val p = secure.get("password") ?: return null
         return try {
@@ -100,6 +119,8 @@ class Repository(private val appContext: Context) {
     fun logout() {
         android.util.Log.d("Ardoise", "logout requested", Throwable("logout trace"))
         secure.clear()
+        isDemo = false
+        api.demo = false
         cache.clear()
         avatars.clear()
         api.token = null

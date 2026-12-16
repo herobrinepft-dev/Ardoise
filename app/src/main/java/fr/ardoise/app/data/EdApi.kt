@@ -70,6 +70,10 @@ class EdApi {
     @Volatile
     var token: String? = null
 
+    /** Demo mode: every call is answered locally with fictional data (see [DemoData]). */
+    @Volatile
+    var demo: Boolean = false
+
     /** Temporary token returned with a 250 (double auth) login response, sent as `2fa-token`. */
     @Volatile
     private var twoFaToken: String? = null
@@ -177,6 +181,7 @@ class EdApi {
         query: String = "",
         retry: Boolean = true,
     ): JSONObject {
+        if (demo) return DemoData.respond(path, verbe, payload)
         val tokenUsed = token
         val json = withContext(Dispatchers.IO) {
             val sep = if (path.contains('?')) "&" else "?"
@@ -194,7 +199,7 @@ class EdApi {
         throw EdException(code, friendly(code, json.str("message")))
     }
 
-    suspend fun download(url: String): ByteArray? = withContext(Dispatchers.IO) {
+    suspend fun download(url: String): ByteArray? = if (demo) null else withContext(Dispatchers.IO) {
         val full = if (url.startsWith("//")) "https:$url" else url
         runCatching {
             http.newCall(base(full).get().build()).execute().use { r ->

@@ -36,6 +36,7 @@ fun LoginScreen(
     ui: LoginUi,
     qcm: QcmQuestion?,
     onLogin: (String, String, Boolean) -> Unit,
+    onDemo: () -> Unit = {},
     onAnswer: (fr.ardoise.app.data.QcmOption) -> Unit,
     onCancelQcm: () -> Unit,
     otherProfiles: List<fr.ardoise.app.data.Profiles.Profile> = emptyList(),
@@ -165,6 +166,23 @@ fun LoginScreen(
                             Text("Se connecter", style = MaterialTheme.typography.titleMedium)
                         }
                     }
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedButton(
+                        onClick = onDemo,
+                        enabled = !ui.loading,
+                        shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier.fillMaxWidth().height(50.dp),
+                    ) {
+                        Icon(Icons.Rounded.Explore, null, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("Découvrir sans compte", style = MaterialTheme.typography.titleSmall)
+                    }
+                    Text(
+                        "Mode démo avec un élève et des données fictifs : aucune connexion à École Directe.",
+                        style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+                    )
                 }
             }
 

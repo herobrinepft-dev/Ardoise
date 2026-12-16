@@ -32,6 +32,13 @@ data class Release(
 object Changelog {
     val entries = listOf(
         Release(
+            "1.4.0", "Mode démo", """
+- **Découvrir sans compte** : un bouton sur l'écran de connexion ouvre Ardoise avec un élève et des données fictifs (notes, emploi du temps, devoirs, messages, vie scolaire).
+- Toutes les fonctions s'essaient en démo : moyennes et simulateur, cours en direct, widget, assistant IA, Parcoursup, montre.
+- Bandeau « Mode démo » sur l'accueil, avec un bouton pour se connecter à son vrai compte.
+""".trim(), LocalDate.of(2026, 12, 16),
+        ),
+        Release(
             "1.3.0", "Comptes, amis et Parcoursup", """
 - **Plusieurs comptes** : ajoute tes comptes École Directe et passe de l'un à l'autre sans te reconnecter.
 - **Tes potes dans ton planning** : partage ton emploi du temps par QR code ou lien, vois vos cours en commun (« Avec Léa »), vos permanences et vos créneaux libres.

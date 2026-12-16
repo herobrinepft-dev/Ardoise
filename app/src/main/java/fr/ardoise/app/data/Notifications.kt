@@ -108,7 +108,7 @@ class CheckWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         val ctx = applicationContext
         val repo = Repository(ctx)
         val s = repo.settings.load()
-        if (!s.notifEnabled || !repo.hasSavedLogin) return Result.success()
+        if (!s.notifEnabled || !repo.hasSavedLogin || repo.isDemo) return Result.success()
         Notifier.createChannels(ctx)
 
         val outcome = try {

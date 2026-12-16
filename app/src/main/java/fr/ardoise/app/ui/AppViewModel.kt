@@ -128,6 +128,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Demo mode: explore the app with a fictional student, without an École Directe account. */
+    val isDemo: Boolean get() = repo.isDemo
+
+    fun startDemo() {
+        handle(repo.startDemo())
+        _snack.value = "Mode démo : élève et données fictifs. Connecte-toi pour voir tes vraies informations."
+    }
+
     fun answerQcm(option: QcmOption) {
         _loginUi.value = LoginUi(loading = true)
         viewModelScope.launch {
