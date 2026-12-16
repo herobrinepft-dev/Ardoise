@@ -52,6 +52,7 @@ jobs:
           cp -R build/Build/Products/Release-iphoneos/Ardoise.app Payload/
           zip -qry Ardoise.ipa Payload
           ls -la Ardoise.ipa
+          echo "::notice title=Contenu de l'IPA::$(cd Payload/Ardoise.app && ls -d PlugIns/* Watch/* 2>/dev/null | tr '\n' ' ') — $(du -h ../Ardoise.ipa 2>/dev/null | cut -f1)$(du -h Ardoise.ipa | cut -f1)" 
 
       - uses: actions/upload-artifact@v4
         with:
