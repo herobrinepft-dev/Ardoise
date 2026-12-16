@@ -123,3 +123,13 @@ Tous droits réservés.
 
 **Ardoise** — Une meilleure façon de suivre sa scolarité.  
 Fait avec ❤️ pour les élèves.
+
+---
+
+## Version iPhone, iPad et Apple Watch
+
+Le dossier `ios/` contient la version SwiftUI (iOS 17+, watchOS 10+) : toutes les fonctionnalités Android, widgets d'écran d'accueil et verrouillé,
+Activité en direct (cours en cours dans la Dynamic Island) et app Apple Watch.
+
+L'IPA est construite automatiquement par GitHub Actions (onglet **Actions → iOS (IPA)**, artefact `Ardoise-ipa`, ou jointe aux Releases `v*`)
+et s'installe avec [Sideloadly](https://sideloadly.io) et un identifiant Apple.

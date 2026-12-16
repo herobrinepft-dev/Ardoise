@@ -34,8 +34,15 @@ jobs:
           xcodebuild -project Ardoise.xcodeproj -scheme Ardoise -configuration Release \
             -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
             CODE_SIGN_IDENTITY="-" CODE_SIGNING_REQUIRED=NO AD_HOC_CODE_SIGNING_ALLOWED=YES \
-            DEVELOPMENT_TEAM="" build > build.log 2>&1 || \
-            (grep -E "error:" build.log | sort -u | head -150; tail -40 build.log; exit 1)
+            DEVELOPMENT_TEAM="" build > build.log 2>&1 || {
+              grep -E "error:|fatal" build.log | sed 's|.*/ios/||' | sort -u | head -150 > errors.txt
+              [ -s errors.txt ] || tail -60 build.log > errors.txt
+              cat errors.txt
+              # Expose the errors as annotations (readable without signing in on a public repo).
+              split -l 15 errors.txt chunk_
+              for f in chunk_*; do echo "::error title=xcodebuild::$(sed ':a;N;$!ba;s/%/%25/g;s/\n/%0A/g' "$f")"; done
+              exit 1
+            }
           grep -c "warning:" build.log || true
 
       - name: Package the IPA
