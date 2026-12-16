@@ -1,0 +1,106 @@
+name: Ardoise
+options:
+  bundleIdPrefix: fr.ardoise
+  deploymentTarget:
+    iOS: "17.0"
+    watchOS: "10.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.3.0"
+    CURRENT_PROJECT_VERSION: "4"
+    CODE_SIGN_STYLE: Manual
+    CODE_SIGN_IDENTITY: "-"
+    AD_HOC_CODE_SIGNING_ALLOWED: "YES"
+    CODE_SIGNING_REQUIRED: "NO"
+    DEVELOPMENT_TEAM: ""
+    ENABLE_USER_SCRIPT_SANDBOXING: "NO"
+    LOCALIZATION_PREFERS_STRING_CATALOGS: "NO"
+    DEVELOPMENT_LANGUAGE: fr
+targets:
+  Ardoise:
+    type: application
+    platform: iOS
+    sources:
+      - path: Ardoise
+      - path: Shared
+    info:
+      path: Ardoise/Info.plist
+      properties:
+        CFBundleDisplayName: Ardoise
+        CFBundleDevelopmentRegion: fr
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        UIApplicationSupportsIndirectInputEvents: true
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        NSSupportsLiveActivities: true
+        NSSupportsLiveActivitiesFrequentUpdates: true
+        NSCameraUsageDescription: "Ardoise utilise l'appareil photo pour scanner le QR code de l'emploi du temps d'un ami."
+        NSPhotoLibraryUsageDescription: "Choisis une photo pour ton profil."
+        UIBackgroundModes: [fetch, processing]
+        BGTaskSchedulerPermittedIdentifiers: [fr.ardoise.app.refresh]
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true
+        CFBundleURLTypes:
+          - CFBundleURLName: fr.ardoise.app
+            CFBundleURLSchemes: [ardoise]
+        ITSAppUsesNonExemptEncryption: false
+    entitlements:
+      path: Ardoise/Ardoise.entitlements
+      properties:
+        com.apple.security.application-groups: [group.fr.ardoise.app]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: fr.ardoise.app
+        PRODUCT_NAME: Ardoise
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: "AppIcon1 AppIcon2 AppIcon3 AppIcon4 AppIcon5 AppIcon6 AppIcon7 AppIcon8 AppIcon9 AppIcon10 AppIcon11 AppIcon12 AppIcon13 AppIcon14"
+        ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS: "YES"
+    dependencies:
+      - target: ArdoiseWidgets
+      - target: ArdoiseWatch
+  ArdoiseWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: ArdoiseWidgets
+      - path: Shared
+    info:
+      path: ArdoiseWidgets/Info.plist
+      properties:
+        CFBundleDisplayName: Ardoise
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    entitlements:
+      path: ArdoiseWidgets/ArdoiseWidgets.entitlements
+      properties:
+        com.apple.security.application-groups: [group.fr.ardoise.app]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: fr.ardoise.app.widgets
+        TARGETED_DEVICE_FAMILY: "1,2"
+  ArdoiseWatch:
+    type: application
+    platform: watchOS
+    sources:
+      - path: ArdoiseWatch
+      - path: Shared
+    info:
+      path: ArdoiseWatch/Info.plist
+      properties:
+        CFBundleDisplayName: Ardoise
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        WKApplication: true
+        WKCompanionAppBundleIdentifier: fr.ardoise.app
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: fr.ardoise.app.watchkitapp
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        TARGETED_DEVICE_FAMILY: "4"

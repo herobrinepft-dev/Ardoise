@@ -1,0 +1,208 @@
+package fr.ardoise.app.data
+
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import androidx.core.content.FileProvider
+import androidx.work.*
+import fr.ardoise.app.BuildConfig
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import org.json.JSONArray
+import java.io.File
+import java.time.LocalDate
+import java.util.concurrent.TimeUnit
+
+/** A published version: from GitHub Releases, or from the changelog bundled in the app. */
+data class Release(
+    val version: String,
+    val title: String,
+    val notes: String,          // markdown
+    val date: LocalDate?,
+    val apkUrl: String? = null,
+    val apkSize: Long = 0,
+    val wearApkUrl: String? = null,
+)
+
+/** Built-in history, so "Nouveautés" works even without network / repository. */
+object Changelog {
+    val entries = listOf(
+        Release(
+            "1.3.0", "Comptes, amis et Parcoursup", """
+- **Plusieurs comptes** : ajoute tes comptes École Directe et passe de l'un à l'autre sans te reconnecter.
+- **Tes potes dans ton planning** : partage ton emploi du temps par QR code ou lien, vois vos cours en commun (« Avec Léa »), vos permanences et vos créneaux libres.
+- **Parcoursup** : recherche parmi les ~14 000 formations (Open Data officiel), statistiques d'admission et analyse de ton dossier par l'IA.
+- **Personnalisation** : 11 palettes, 15 icônes d'application, aperçu avant d'appliquer, synchronisé avec la montre.
+- **Mises à jour intégrées** : vérification automatique, nouveautés et installation en un geste.
+""".trim(), LocalDate.of(2026, 12, 16),
+        ),
+        Release(
+            "1.2.0", "Cours en direct et montre", """
+- **Cours en direct** sur l'écran verrouillé : matière, salle et temps restant (Live Update sur Android 16).
+- **Widget** « Cours en direct » pour l'écran d'accueil.
+- **Wear OS** : nouvelle interface Material 3, complications, tuile, devoirs à cocher depuis la montre.
+""".trim(), LocalDate.of(2026, 12, 14),
+        ),
+        Release(
+            "1.1.0", "IA, notifications et Liquid Glass", """
+- **Assistant IA** : analyse des notes, fiches de révision, exercices personnalisés.
+- **Notifications** : nouvelles notes, devoirs, messages, vie scolaire, cours annulés.
+- **Photo et icône de profil** personnalisables.
+- **Style Liquid Glass** optionnel.
+- Version **Wear OS**.
+""".trim(), LocalDate.of(2026, 12, 10),
+        ),
+        Release("1.0.0", "Première version", "- Notes, moyennes, emploi du temps, devoirs, vie scolaire et messagerie École Directe.", LocalDate.of(2026, 12, 8)),
+    )
+}
+
+object Updates {
+    private val http = OkHttpClient.Builder().callTimeout(30, TimeUnit.SECONDS).build()
+    private fun prefs(ctx: Context) = ctx.applicationContext.getSharedPreferences("global", Context.MODE_PRIVATE)
+
+    val current: String get() = BuildConfig.VERSION_NAME
+
+    fun repo(ctx: Context): String = prefs(ctx).getString("update_repo", null) ?: BuildConfig.UPDATE_REPO
+    fun setRepo(ctx: Context, repo: String) = prefs(ctx).edit().putString("update_repo", repo.trim().removePrefix("https://github.com/").trimEnd('/')).apply()
+
+    fun autoCheck(ctx: Context) = prefs(ctx).getBoolean("update_auto", true)
+    fun setAutoCheck(ctx: Context, on: Boolean) {
+        prefs(ctx).edit().putBoolean("update_auto", on).apply()
+        schedule(ctx)
+    }
+
+    /** Compares "1.10.2" with "1.9" numerically. */
+    fun isNewer(candidate: String, than: String): Boolean {
+        fun parts(v: String) = v.trim().removePrefix("v").split('.', '-').mapNotNull { it.toIntOrNull() }
+        val a = parts(candidate); val b = parts(than)
+        for (i in 0 until maxOf(a.size, b.size)) {
+            val x = a.getOrElse(i) { 0 }; val y = b.getOrElse(i) { 0 }
+            if (x != y) return x > y
+        }
+        return false
+    }
+
+    /** Releases published on GitHub, newest first. */
+    suspend fun fetchReleases(ctx: Context): List<Release> = withContext(Dispatchers.IO) {
+        val repo = repo(ctx)
+        if (!Regex("[\\w.-]+/[\\w.-]+").matches(repo)) throw IllegalStateException("Aucun dépôt de mises à jour configuré.")
+        val req = Request.Builder()
+            .url("https://api.github.com/repos/$repo/releases?per_page=15")
+            .header("Accept", "application/vnd.github+json")
+            .header("User-Agent", "Ardoise-Android")
+            .build()
+        http.newCall(req).execute().use { r ->
+            if (r.code == 404) throw IllegalStateException("Dépôt « $repo » introuvable.")
+            if (!r.isSuccessful) throw IllegalStateException("GitHub a répondu ${r.code}.")
+            val arr = JSONArray(r.body!!.string())
+            (0 until arr.length()).map { arr.getJSONObject(it) }
+                .filter { !it.optBoolean("draft") && !it.optBoolean("prerelease") }
+                .map { o ->
+                    val assets = o.optJSONArray("assets").objects()
+                    val apks = assets.filter { it.str("name").endsWith(".apk", true) }
+                    val phone = apks.firstOrNull { !it.str("name").contains("wear", true) }
+                    val wear = apks.firstOrNull { it.str("name").contains("wear", true) }
+                    Release(
+                        version = o.str("tag_name").removePrefix("v"),
+                        title = o.str("name").ifBlank { o.str("tag_name") },
+                        notes = o.str("body"),
+                        date = parseDate(o.str("published_at")),
+                        apkUrl = phone?.str("browser_download_url"),
+                        apkSize = phone?.optLong("size") ?: 0,
+                        wearApkUrl = wear?.str("browser_download_url"),
+                    )
+                }
+        }
+    }
+
+    /** The newest release strictly newer than the installed version, if any. */
+    suspend fun check(ctx: Context): Release? {
+        val latest = fetchReleases(ctx).firstOrNull { it.apkUrl != null } ?: return null
+        prefs(ctx).edit().putLong("update_last_check", System.currentTimeMillis()).apply()
+        return latest.takeIf { isNewer(it.version, current) }
+    }
+
+    fun lastCheck(ctx: Context) = prefs(ctx).getLong("update_last_check", 0)
+
+    /** Downloads the APK into the cache, reporting progress in [0,1]. */
+    suspend fun download(ctx: Context, release: Release, progress: (Float) -> Unit): File = withContext(Dispatchers.IO) {
+        val dir = File(ctx.cacheDir, "updates").apply { mkdirs(); listFiles()?.forEach { it.delete() } }
+        val out = File(dir, "Ardoise-${release.version}.apk")
+        val req = Request.Builder().url(release.apkUrl!!).header("User-Agent", "Ardoise-Android").build()
+        http.newBuilder().callTimeout(10, TimeUnit.MINUTES).build().newCall(req).execute().use { r ->
+            if (!r.isSuccessful) throw IllegalStateException("Téléchargement impossible (${r.code}).")
+            val body = r.body!!
+            val total = body.contentLength().takeIf { it > 0 } ?: release.apkSize
+            body.byteStream().use { input ->
+                out.outputStream().use { o ->
+                    val buf = ByteArray(64 * 1024)
+                    var done = 0L
+                    while (true) {
+                        val n = input.read(buf); if (n < 0) break
+                        o.write(buf, 0, n); done += n
+                        if (total > 0) progress((done.toFloat() / total).coerceIn(0f, 1f))
+                    }
+                }
+            }
+        }
+        out
+    }
+
+    fun canInstall(ctx: Context) = Build.VERSION.SDK_INT < 26 || ctx.packageManager.canRequestPackageInstalls()
+
+    fun openInstallPermission(ctx: Context) {
+        ctx.startActivity(
+            Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${ctx.packageName}"))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
+    }
+
+    /** Hands the APK to the system installer (same signature → updates in place, data kept). */
+    fun install(ctx: Context, apk: File) {
+        val uri = FileProvider.getUriForFile(ctx, "${ctx.packageName}.files", apk)
+        ctx.startActivity(
+            Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
+    }
+
+    // ---------- Background check ----------
+
+    private const val WORK = "ardoise_update_check"
+
+    fun schedule(ctx: Context) {
+        val wm = WorkManager.getInstance(ctx)
+        if (!autoCheck(ctx) || repo(ctx).isBlank()) { wm.cancelUniqueWork(WORK); return }
+        wm.enqueueUniquePeriodicWork(
+            WORK, ExistingPeriodicWorkPolicy.KEEP,
+            PeriodicWorkRequestBuilder<UpdateWorker>(12, TimeUnit.HOURS)
+                .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+                .build(),
+        )
+    }
+
+    fun notifiedVersion(ctx: Context) = prefs(ctx).getString("update_notified", "") ?: ""
+    fun setNotified(ctx: Context, v: String) = prefs(ctx).edit().putString("update_notified", v).apply()
+}
+
+class UpdateWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+    override suspend fun doWork(): Result {
+        val ctx = applicationContext
+        val rel = runCatching { Updates.check(ctx) }.getOrElse { return Result.success() } ?: return Result.success()
+        if (Updates.notifiedVersion(ctx) == rel.version) return Result.success()
+        Notifier.createChannels(ctx)
+        val firstLine = rel.notes.lines().firstOrNull { it.isNotBlank() }?.trim()?.removePrefix("- ")?.replace("**", "").orEmpty()
+        Notifier.post(
+            ctx, Notifier.Channel.UPDATES, "update".hashCode(),
+            "Ardoise ${rel.version} est disponible",
+            firstLine.ifBlank { "Touchez pour voir les nouveautés et installer la mise à jour." },
+            "updates",
+        )
+        Updates.setNotified(ctx, rel.version)
+        return Result.success()
+    }
+}

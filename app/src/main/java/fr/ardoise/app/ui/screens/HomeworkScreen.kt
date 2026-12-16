@@ -1,0 +1,195 @@
+package fr.ardoise.app.ui.screens
+
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import fr.ardoise.app.data.Homework
+import fr.ardoise.app.ui.AppViewModel
+import fr.ardoise.app.ui.components.*
+import fr.ardoise.app.ui.theme.subjectColor
+import java.time.LocalDate
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun HomeworkScreen(vm: AppViewModel) {
+    val state by vm.homework.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { vm.loadHomework() }
+    var filter by rememberSaveable { mutableIntStateOf(0) }
+    val today = LocalDate.now()
+    val all = state.data.orEmpty()
+    val shown = if (filter == 0) all.filter { !it.done } else all
+    val grouped = shown.groupBy { it.due }.toSortedMap()
+    val doneCount = all.count { it.done }
+
+    Page(
+        title = "Devoirs",
+        subtitle = if (all.isEmpty()) null else "${all.size - doneCount} à faire sur ${all.size}",
+        refreshing = state.loading,
+        onRefresh = { vm.loadHomework(true) },
+    ) {
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+            item { StatusBanner(state.error, state.offline, state.updated) { vm.loadHomework(true) } }
+
+            if (all.isNotEmpty()) item {
+                AppCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
+                    Column(Modifier.padding(16.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("Progression", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                            Text(
+                                "$doneCount / ${all.size}",
+                                style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                        Spacer(Modifier.height(10.dp))
+                        LinearProgressIndicator(
+                            progress = { if (all.isEmpty()) 0f else doneCount.toFloat() / all.size },
+                            modifier = Modifier.fillMaxWidth().height(8.dp).clip(CircleShape),
+                            strokeCap = StrokeCap.Round, drawStopIndicator = {},
+                        )
+                        val tests = all.count { it.isTest && !it.due.isBefore(today) }
+                        if (tests > 0) {
+                            Spacer(Modifier.height(10.dp))
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Rounded.Warning, null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    "$tests contrôle${if (tests > 1) "s" else ""} à venir",
+                                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            item {
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    listOf("À faire", "Tous").forEachIndexed { i, l ->
+                        SegmentedButton(
+                            selected = filter == i, onClick = { filter = i },
+                            shape = SegmentedButtonDefaults.itemShape(i, 2),
+                        ) { Text(l) }
+                    }
+                }
+            }
+
+            when {
+                state.data == null && state.loading -> item { SkeletonList(4, 110.dp) }
+                grouped.isEmpty() -> item {
+                    EmptyState(
+                        Icons.Rounded.Celebration,
+                        if (all.isEmpty()) "Aucun devoir" else "Tout est fait !",
+                        if (all.isEmpty()) "Le cahier de textes est vide pour les jours à venir." else "Profitez de votre temps libre.",
+                    )
+                }
+                else -> grouped.forEach { (date, list) ->
+                    item(key = "h$date") {
+                        Row(
+                            Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                date.relative(today), style = MaterialTheme.typography.titleMedium,
+                                color = if (date == today.plusDays(1)) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.weight(1f),
+                            )
+                            if (date.relative(today) != date.long()) Text(
+                                date.short(), style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                    items(list, key = { "hw${it.id}" }) { h -> HomeworkCard(h) { vm.toggleHomework(h) } }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeworkCard(h: Homework, onToggle: () -> Unit) {
+    var expanded by rememberSaveable(h.id) { mutableStateOf(false) }
+    val color = subjectColor(h.subjectCode)
+    AppCard(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).animateContentSize(),
+        onClick = { expanded = !expanded },
+    ) {
+        Row(Modifier.padding(start = 16.dp, end = 4.dp, top = 12.dp, bottom = 12.dp).alpha(if (h.done) 0.6f else 1f)) {
+            Column(Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(10.dp).clip(CircleShape).background(color))
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        h.subject.lowercase().cap(), style = MaterialTheme.typography.titleMedium,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
+                    )
+                }
+                if (h.isTest || h.online || h.attachments.isNotEmpty()) {
+                    Spacer(Modifier.height(6.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        if (h.isTest) Tag("Contrôle", MaterialTheme.colorScheme.error)
+                        if (h.online) Tag("À rendre en ligne", MaterialTheme.colorScheme.tertiary)
+                        if (h.attachments.isNotEmpty()) Tag("${h.attachments.size} pièce(s) jointe(s)", MaterialTheme.colorScheme.secondary)
+                    }
+                }
+                Spacer(Modifier.height(6.dp))
+                if (h.html.isNotBlank()) {
+                    HtmlText(h.html, maxLines = if (expanded) Int.MAX_VALUE else 3)
+                } else {
+                    Text(
+                        "Touchez pour voir le détail.", style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (expanded) {
+                    if (h.attachments.isNotEmpty()) {
+                        Spacer(Modifier.height(8.dp))
+                        h.attachments.forEach {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Rounded.AttachFile, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Spacer(Modifier.width(4.dp))
+                                Text(it, style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                    }
+                    if (h.sessionHtml.isNotBlank()) {
+                        Spacer(Modifier.height(10.dp))
+                        Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
+                            Column(Modifier.padding(12.dp)) {
+                                Text("Contenu de la séance", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                                Spacer(Modifier.height(4.dp))
+                                HtmlText(h.sessionHtml, style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                    }
+                }
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    listOfNotNull(
+                        h.givenOn?.let { "Donné le ${it.short().lowercase()}" },
+                        h.teacher.ifBlank { null },
+                    ).joinToString(" · "),
+                    style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Checkbox(checked = h.done, onCheckedChange = { onToggle() })
+        }
+    }
+}

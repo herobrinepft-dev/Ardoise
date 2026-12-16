@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!-- Everything is HTTPS by default (École Directe API). -->
+    <base-config cleartextTrafficPermitted="false" />
+    <!-- Self-hosted llama.cpp AI server, only reachable over plain HTTP. -->
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">38.247.187.124</domain>
+    </domain-config>
+</network-security-config>

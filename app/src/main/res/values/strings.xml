@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Ardoise</string>
+    <string name="live_widget_description">Cours en direct : matière, salle et temps restant</string>
+</resources>
