@@ -323,7 +323,7 @@ private fun HomeScreen(s: Summary?, open: (String) -> Unit) {
                     if (today.monthValue == 12 && today.dayOfMonth <= 25) {
                         val n = 25 - today.dayOfMonth
                         Text(
-                            if (n == 0) "Joyeux Noël ! 🎁" else "Noël dans $n jour${if (n > 1) "s" else ""} ✨",
+                            if (n == 0) "Joyeux Noël ! 🎁" else if (n == 1) "Noël demain ✨" else "Noël dans $n jour${if (n > 1) "s" else ""} ✨",
                             style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.tertiary,
                         )
                     }

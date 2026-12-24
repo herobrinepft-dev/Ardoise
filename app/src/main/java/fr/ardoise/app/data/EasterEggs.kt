@@ -32,6 +32,7 @@ object EasterEggs {
         GIFTS("🎁", "Pluie de cadeaux", "Tu as secoué ton téléphone pendant les fêtes.", "Pendant les fêtes, secouer l'accueil ne donne pas que des confettis."),
         PRESENT("🎁", "Le cadeau", "Tu as ouvert le cadeau du réveillon.", "Le 24 décembre, à l'heure du goûter, quelque chose apparaît…"),
         TALE("📜", "Conte de Noël", "L'assistant t'a raconté une histoire de Noël.", "L'assistant connaît une commande secrète de saison : /noël."),
+        WRAPPED("🎧", "DJ Ardoise", "Tu as regardé ton Ardoise Wrapped jusqu'au bout.", "Ton année mérite d'être racontée… en musique."),
     }
 
     private val _found = MutableStateFlow<Set<String>>(emptySet())

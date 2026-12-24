@@ -237,7 +237,7 @@ fun HomeScreen(vm: AppViewModel, nav: Nav) {
                 ) {
                     ShortcutChip(Modifier.weight(1f), "⏱️", "Réviser") { nav.push("focus") }
                     ShortcutChip(Modifier.weight(1f), "🎮", "Jeux") { nav.push("games") }
-                    ShortcutChip(Modifier.weight(1f), "✨", "Bilan") { nav.push("recap") }
+                    ShortcutChip(Modifier.weight(1f), "🎧", "Wrapped") { nav.push("wrapped") }
                 }
             }
 

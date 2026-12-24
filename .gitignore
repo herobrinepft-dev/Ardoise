@@ -17,3 +17,4 @@ ios/Ardoise.xcodeproj/
 ios/Payload/
 *.ipa
 .DS_Store
+app/src/private/

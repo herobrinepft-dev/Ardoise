@@ -52,6 +52,12 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+    // Personal background music for Ardoise Wrapped (app/src/private, git-ignored). Only packaged
+    // when explicitly asked (-Pardoise.privateMusic=true), so public Release APKs never contain it.
+    if (project.findProperty("ardoise.privateMusic") == "true") {
+        sourceSets["main"].assets.srcDir("src/private/assets")
+    }
+
     buildFeatures { compose = true; buildConfig = true }
     packaging { resources { excludes += "/META-INF/{AL2.0,LGPL2.1}" } }
 }

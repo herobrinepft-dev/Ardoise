@@ -139,7 +139,7 @@ private fun MainShell(vm: AppViewModel, account: Account) {
         contentWindowInsets = WindowInsets(0),
         bottomBar = {
             // Full-screen experiences (games, story, snow globe) hide the tab bar.
-            val immersive = stack.lastOrNull()?.let { it.startsWith("game:") || it == "recap" || it == "snowglobe" } == true
+            val immersive = stack.lastOrNull()?.let { it.startsWith("game:") || it == "recap" || it == "wrapped" || it == "snowglobe" } == true
             if (!immersive) {
             if (fr.ardoise.app.ui.theme.LocalGlass.current) {
                 HorizontalDivider(color = androidx.compose.ui.graphics.Color.White.copy(alpha = if (fr.ardoise.app.ui.theme.LocalIsDark.current) 0.12f else 0.7f))
@@ -201,6 +201,7 @@ private fun MainShell(vm: AppViewModel, account: Account) {
                     route == "game:math" -> MathGameScreen(nav)
                     route == "game:flakes" -> FlakesGameScreen(nav)
                     route == "recap" -> RecapScreen(vm, nav)
+                    route == "wrapped" -> WrappedScreen(vm, nav)
                     route == "snowglobe" -> fr.ardoise.app.ui.components.SnowGlobeScreen(onBack = nav.pop)
                     route == "advent" -> fr.ardoise.app.ui.components.AdventScreen(onBack = nav.pop)
                     route == "privacy" -> PrivacyScreen(vm, nav)

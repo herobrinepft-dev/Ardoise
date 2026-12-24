@@ -137,6 +137,7 @@ fun MoreScreen(vm: AppViewModel, nav: Nav) {
                 AppCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
                     ListRow(Icons.Rounded.Timer, "Mode révision", "Chrono de concentration, pauses et statistiques", onClick = { nav.push("focus") }, trailing = { ChevronRight() })
                     ListRow(Icons.Rounded.SportsEsports, "Jeux", "Calcul éclair et Attrape-flocons", tint = MaterialTheme.colorScheme.tertiary, onClick = { nav.push("games") }, trailing = { ChevronRight() })
+                    ListRow(Icons.Rounded.Headphones, "Ardoise Wrapped", "Ton année en story, en musique", tint = MaterialTheme.colorScheme.primary, onClick = { nav.push("wrapped") }, trailing = { ChevronRight() })
                     ListRow(Icons.Rounded.AutoAwesome, "Mon bilan", "Ton année en quelques chiffres", tint = MaterialTheme.colorScheme.secondary, onClick = { nav.push("recap") }, trailing = { ChevronRight() })
                 }
             }
