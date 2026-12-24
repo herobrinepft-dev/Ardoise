@@ -122,6 +122,7 @@ class Repository(private val appContext: Context) {
         isDemo = false
         api.demo = false
         cache.clear()
+        docsDir().deleteRecursively()
         avatars.clear()
         api.token = null
         account = null
@@ -237,4 +238,29 @@ class Repository(private val appContext: Context) {
     }
 
     suspend fun photo(url: String): ByteArray? = if (url.isBlank()) null else api.download(url)
+
+    // ---------- Report cards and documents ----------
+
+    /** Documents of one school year; previous years come from the École Directe archives. */
+    suspend fun documents(student: Student, year: String, current: Boolean) = fetch("docs_${student.id}_$year", {
+        val path = if (account?.isParent == true) "familleDocuments.awp" else "elevesDocuments.awp"
+        api.call(path, query = "&archive=" + if (current) "" else year)
+    }) { SchoolDocs.parse(it, year, archive = !current, studentId = student.id) }
+
+    private fun docsDir() = java.io.File(appContext.filesDir, "documents" + Profiles.suffix(appContext))
+
+    /** Where a downloaded document is kept (private to the app, deleted at logout). */
+    fun documentFile(doc: SchoolDoc): java.io.File? =
+        java.io.File(docsDir(), "${doc.studentId}/${doc.year}").listFiles()?.firstOrNull { it.name.startsWith("${doc.category.key}_${doc.id}.") }
+
+    /** Returns the document file, downloading it the first time. */
+    suspend fun openDocument(doc: SchoolDoc): java.io.File {
+        documentFile(doc)?.takeIf { it.length() > 0 }?.let { return it }
+        val bytes = api.downloadDocument(doc.id, doc.type, if (doc.archive) doc.year else null)
+        val ext = SchoolDocs.extension(SchoolDocs.mime(bytes))
+        return kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val dir = java.io.File(docsDir(), "${doc.studentId}/${doc.year}").apply { mkdirs() }
+            java.io.File(dir, "${doc.category.key}_${doc.id}.$ext").also { it.writeBytes(bytes) }
+        }
+    }
 }

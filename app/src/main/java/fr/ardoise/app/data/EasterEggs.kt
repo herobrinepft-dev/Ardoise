@@ -33,6 +33,7 @@ object EasterEggs {
         PRESENT("🎁", "Le cadeau", "Tu as ouvert le cadeau du réveillon.", "Le 24 décembre, à l'heure du goûter, quelque chose apparaît…"),
         TALE("📜", "Conte de Noël", "L'assistant t'a raconté une histoire de Noël.", "L'assistant connaît une commande secrète de saison : /noël."),
         WRAPPED("🎧", "DJ Ardoise", "Tu as regardé ton Ardoise Wrapped jusqu'au bout.", "Ton année mérite d'être racontée… en musique."),
+        CAT("🐱", "Coucou le chat", "Le chat de la maison est venu te faire coucou.", "Un animal de l'icône du compte adore qu'on le chatouille. L'assistant, lui, comprend le chat."),
     }
 
     private val _found = MutableStateFlow<Set<String>>(emptySet())
@@ -49,6 +50,10 @@ object EasterEggs {
     val sleigh = MutableStateFlow(0L)
     fun fireGifts() { gifts.value = System.nanoTime() }
     fun fireSleigh() { sleigh.value = System.nanoTime() }
+
+    /** The house cat peeking over the bottom of the screen. */
+    val cat = MutableStateFlow(0L)
+    fun showCat(ctx: Context) { cat.value = System.nanoTime(); find(ctx, Egg.CAT, celebrate = false) }
 
     private var loaded = false
     private fun prefs(ctx: Context) = ctx.applicationContext.getSharedPreferences("global", Context.MODE_PRIVATE)
@@ -149,6 +154,10 @@ object EasterEggs {
         val t = text.trim().lowercase()
         Festive.secretAnswer(text)?.let { find(ctx, Egg.TALE); return it }
         return when {
+            t.trim('!', '.', ' ') in setOf("miaou", "/miaou", "/chat", "meow") -> {
+                showCat(ctx)
+                "## 🐱 Miaou !\n\nQuelqu'un t'observe depuis le bas de l'écran… Touche-le pour le laisser retourner à sa sieste. 😴"
+            }
             t == "/blague" || t == "/joke" -> {
                 find(ctx, Egg.JOKE)
                 "## 🤡 Blague du jour\n\n" + jokes.random() + "\n\n*Tape encore **/blague** pour en avoir une autre.*"

@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "fr.ardoise.app",
+    "sha256_cert_fingerprints": ["8A:0C:38:18:9D:A8:ED:E4:8F:39:55:58:B7:FF:AB:D6:DC:D9:9C:2B:7A:5B:47:8E:1B:C7:45:49:32:27:35:9B"]
+  }
+}]

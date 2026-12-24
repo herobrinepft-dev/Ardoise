@@ -181,7 +181,7 @@ class EdApi {
         query: String = "",
         retry: Boolean = true,
     ): JSONObject {
-        if (demo) return DemoData.respond(path, verbe, payload)
+        if (demo) return DemoData.respond(path, verbe, payload, query)
         val tokenUsed = token
         val json = withContext(Dispatchers.IO) {
             val sep = if (path.contains('?')) "&" else "?"
@@ -197,6 +197,37 @@ class EdApi {
             return call(path, verbe, payload, query, retry = false)
         }
         throw EdException(code, friendly(code, json.str("message")))
+    }
+
+    /**
+     * Downloads a school document (report card, certificate…). École Directe answers with the
+     * file itself, or with a JSON error (expired session, missing file).
+     */
+    suspend fun downloadDocument(id: Int, type: String, archiveYear: String?, retry: Boolean = true): ByteArray {
+        if (demo) return DemoData.documentFile(id)
+        val tokenUsed = token
+        val payload = JSONObject().put("forceDownload", 0)
+        if (archiveYear != null) payload.put("archive", true).put("anneeArchive", archiveYear)
+        val bytes = withContext(Dispatchers.IO) {
+            val url = "${API}telechargement.awp?verbe=get&fichierId=$id&leTypeDeFichier=${URLEncoder.encode(type, "UTF-8")}&v=$VERSION"
+            val rb = base(url).post(body(payload))
+            tokenUsed?.let { rb.header("X-Token", it) }
+            http.newCall(rb.build()).execute().use { it.body?.bytes() ?: ByteArray(0) }
+        }
+        val head = String(bytes, 0, minOf(bytes.size, 64), Charsets.ISO_8859_1).trimStart()
+        if (!head.startsWith("{")) {
+            if (bytes.size < 32) throw EdException(-1, "Le document est vide ou n'a pas pu être téléchargé.")
+            return bytes
+        }
+        val json = runCatching { JSONObject(String(bytes, Charsets.UTF_8)) }.getOrNull()
+            ?: throw EdException(-1, "Le document n'a pas pu être téléchargé.")
+        val code = json.optInt("code")
+        val handler = reloginHandler
+        if ((code == 520 || code == 525) && retry && handler != null) {
+            reloginLock.withLock { if (token == tokenUsed || token == null) handler() }
+            return downloadDocument(id, type, archiveYear, retry = false)
+        }
+        throw EdException(code, friendly(code, json.str("message").ifBlank { "Le document n'a pas pu être téléchargé." }))
     }
 
     suspend fun download(url: String): ByteArray? = if (demo) null else withContext(Dispatchers.IO) {

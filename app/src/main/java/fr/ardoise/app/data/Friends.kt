@@ -21,7 +21,9 @@ import java.time.temporal.TemporalAdjusters
  * the server ([Social]); the comparison (common lessons, free slots) is computed on the phone.
  */
 object Friends {
-    const val LINK = "ardoise://ami/"
+    /** Invitation links go through the website: clickable everywhere, and they open the app directly (App Links). */
+    const val SITE = "https://ardoise-eleve.pages.dev"
+    const val LINK = "$SITE/ami/"
 
     data class SharedLesson(
         val start: LocalDateTime,
@@ -85,10 +87,10 @@ object Friends {
 
     // ---------- Codes ----------
 
-    /** Extracts a friend code from typed text or an ardoise://ami/ link: "K7P2-9QXM", or null. */
+    /** Extracts a friend code from typed text, an invitation link (https://…/ami/…) or an ardoise://ami/ link: "K7P2-9QXM", or null. */
     fun extractCode(text: String): String? {
         val t = text.trim().uppercase()
-        Regex("ARDOISE://AMI/([0-9A-Z]{4})-?([0-9A-Z]{4})").find(t)?.let { return it.groupValues[1] + "-" + it.groupValues[2] }
+        Regex("(?:ARDOISE:/|\\.PAGES\\.DEV)/AMI/([0-9A-Z]{4})-?([0-9A-Z]{4})").find(t)?.let { return it.groupValues[1] + "-" + it.groupValues[2] }
         Regex("(?<![0-9A-Z])([2-9A-HJ-NP-Z]{4})[- ]?([2-9A-HJ-NP-Z]{4})(?![0-9A-Z])").find(t)?.let { return it.groupValues[1] + "-" + it.groupValues[2] }
         return null
     }

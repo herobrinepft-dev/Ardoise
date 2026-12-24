@@ -1084,7 +1084,7 @@ private fun SummaryPage(s: WStats, onReplay: () -> Unit) {
                         }
                         val uri = FileProvider.getUriForFile(ctx, ctx.packageName + ".files", file)
                         val send = Intent(Intent.ACTION_SEND).setType("image/png").putExtra(Intent.EXTRA_STREAM, uri)
-                            .putExtra(Intent.EXTRA_TEXT, "Mon Ardoise Wrapped ${s.year} ✨").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            .putExtra(Intent.EXTRA_TEXT, "Mon Ardoise Wrapped ${s.year} ✨ Découvre le tien : ${fr.ardoise.app.data.Friends.SITE}").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                         ctx.startActivity(Intent.createChooser(send, "Partager mon Wrapped"))
                     }
                 }, shape = CircleShape, colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color.Black), modifier = Modifier.height(52.dp)) {

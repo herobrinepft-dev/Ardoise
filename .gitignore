@@ -18,3 +18,4 @@ ios/Payload/
 *.ipa
 .DS_Store
 app/src/private/
+.wrangler/

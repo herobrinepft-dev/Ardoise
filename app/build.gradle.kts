@@ -19,8 +19,8 @@ android {
         applicationId = "fr.ardoise.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 10
-        versionName = "1.8.1"
+        versionCode = 11
+        versionName = "1.9.0"
         // GitHub repository ("owner/name") whose Releases host the APKs. Can be changed in the app.
         buildConfigField("String", "UPDATE_REPO", "\"${project.findProperty("ardoise.updateRepo") ?: ""}\"")
         // Public URL of the Ardoise social API (Cloudflare Worker, see /backend). Not a secret:
@@ -81,6 +81,7 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.9.1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    implementation("com.google.zxing:core:3.5.3")
     implementation("androidx.work:work-runtime-ktx:2.10.1")
     implementation("com.google.android.gms:play-services-wearable:19.0.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.10.2")

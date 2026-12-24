@@ -95,13 +95,16 @@ object DemoData {
             JSONObject().put("id", STUDENT_ID).put("main", true).put("typeCompte", "E")
                 .put("prenom", "Camille").put("nom", "Exemple").put("nomEtablissement", SCHOOL)
                 .put("anneeScolaireCourante", "${yearStart()}-${yearStart() + 1}")
+                .put("modules", JSONArray().put(
+                    JSONObject().put("code", "CANTINE_BARCODE").put("enable", true).put("params", JSONObject().put("numeroBadge", "20261142")),
+                ))
                 .put("profile", JSONObject().put("classe", JSONObject().put("libelle", CLASS)).put("photo", "")),
         ),
     )
 
     // ---------- Router ----------
 
-    fun respond(path: String, verbe: String, payload: JSONObject): JSONObject {
+    fun respond(path: String, verbe: String, payload: JSONObject, query: String = ""): JSONObject {
         val p = path.substringBefore('?').lowercase()
         return when {
             p.endsWith("/notes.awp") -> ok(grades())
@@ -118,6 +121,7 @@ object DemoData {
             p.endsWith("/messages.awp") -> ok(JSONObject().put("messages", JSONObject().put("received", messages())))
             p.endsWith("/timelineaccueilcommun.awp") -> ok(JSONObject().put("postits", postits()))
             p.endsWith("/timeline.awp") -> ok(timeline())
+            p.endsWith("documents.awp") -> ok(documents(Regex("archive=([0-9-]*)").find(query)?.groupValues?.get(1).orEmpty()))
             else -> ok(JSONObject())
         }
     }
@@ -304,17 +308,25 @@ object DemoData {
 
     // ---------- Messages ----------
 
-    private data class Msg(val id: Int, val from: String, val subject: String, val hoursAgo: Long, val read: Boolean, val files: Int, val html: String)
+    private data class Msg(val id: Int, val from: String, val subject: String, val hoursAgo: Long, val read: Boolean, val files: Int, val html: String, val role: String = "P")
 
     private val msgs = listOf(
         Msg(9001, "Mme Lefèvre", "Sortie au théâtre jeudi prochain", 5, false, 1,
             "<p>Bonjour à tous,</p><p>Nous irons voir <b>Juste la fin du monde</b> jeudi prochain. Rendez-vous à 19 h devant le théâtre. L'autorisation de sortie est jointe.</p><p>Bonne journée,<br>Mme Lefèvre</p>"),
+        Msg(9005, "Léa Martin", "Exposé d'histoire : on se répartit les parties ?", 2, false, 0,
+            "<p>Salut ! Je propose que tu fasses l'introduction et la partie sur 1789, je m'occupe du reste. Ça te va ? 😊</p>", role = "E"),
         Msg(9002, "Vie scolaire", "Rappel : carnet de correspondance", 30, false, 0,
-            "<p>Merci de penser à faire signer votre carnet de correspondance avant vendredi.</p>"),
+            "<p>Merci de penser à faire signer votre carnet de correspondance avant vendredi.</p>", role = "A"),
         Msg(9003, "M. Bernard", "Corrigé du devoir de mathématiques", 75, true, 1,
             "<p>Bonjour,</p><p>Vous trouverez le corrigé du dernier devoir en pièce jointe. Pensez à refaire les exercices 2 et 3.</p>"),
         Msg(9004, "Direction", "Bienvenue dans le mode démo d'Ardoise", 200, true, 0,
-            "<p>Ce compte est <b>fictif</b> : toutes les données (notes, emploi du temps, devoirs, messages) sont des exemples générés par Ardoise.</p><p>Connecte-toi avec ton compte École Directe pour retrouver tes vraies informations.</p>"),
+            "<p>Ce compte est <b>fictif</b> : toutes les données (notes, emploi du temps, devoirs, messages) sont des exemples générés par Ardoise.</p><p>Connecte-toi avec ton compte École Directe pour retrouver tes vraies informations.</p>", role = "A"),
+        Msg(9006, "Hugo Petit", "Les notes du cours de physique", 260, true, 1,
+            "<p>Voilà les photos de mes notes du cours de lundi, bon courage pour le contrôle !</p>", role = "E"),
+        Msg(9007, "Mme Lefèvre", "Lectures conseillées pour les vacances", 24L * 40, true, 1,
+            "<p>Bonjour,</p><p>Voici une petite liste de lectures pour les vacances. Rien d'obligatoire, juste du plaisir !</p>"),
+        Msg(9008, "Direction", "Calendrier des conseils de classe", 24L * 55, true, 1,
+            "<p>Le calendrier des conseils de classe du trimestre est disponible en pièce jointe.</p>", role = "A"),
     )
 
     private fun messages(): JSONArray = JSONArray().apply {
@@ -322,7 +334,7 @@ object DemoData {
         msgs.forEach { m ->
             put(
                 JSONObject().put("id", m.id).put("subject", m.subject).put("date", now.minusHours(m.hoursAgo).format(DT) + ":00")
-                    .put("read", m.read).put("from", JSONObject().put("name", m.from))
+                    .put("read", m.read).put("from", JSONObject().put("name", m.from).put("role", m.role))
                     .put("files", JSONArray().apply { repeat(m.files) { put(JSONObject().put("libelle", "document.pdf")) } }),
             )
         }
@@ -344,4 +356,89 @@ object DemoData {
     private fun timeline() = JSONArray()
         .put(JSONObject().put("date", schoolDay(-1).format(D)).put("typeElement", "Note").put("titre", "Nouvelle note en mathématiques").put("soustitre", "Dérivation"))
         .put(JSONObject().put("date", schoolDay(-3).format(D)).put("typeElement", "Messagerie").put("titre", "Nouveau message").put("soustitre", "Mme Lefèvre"))
+
+    // ---------- Documents (report cards…) ----------
+
+    /** Years back from the current one (0 = current) that have demo documents. */
+    private fun docYearIndex(archive: String): Int? {
+        if (archive.isBlank()) return 0
+        val start = archive.substringBefore('-').toIntOrNull() ?: return null
+        return (yearStart() - start).takeIf { it in 1..2 }
+    }
+
+    private fun doc(id: Int, title: String, date: LocalDate, type: String = "Doc") =
+        JSONObject().put("id", id).put("libelle", title).put("date", date.format(D)).put("type", type)
+            .put("idEleve", STUDENT_ID).put("signatureDemandee", false)
+
+    private fun documents(archive: String): JSONObject {
+        val back = docYearIndex(archive)
+        val data = JSONObject().put("notes", JSONArray()).put("viescolaire", JSONArray()).put("administratifs", JSONArray())
+            .put("inscriptions", JSONArray()).put("factures", JSONArray()).put("entreprises", JSONArray())
+        if (back == null) return data
+        val y = yearStart() - back
+        val today = LocalDate.now()
+        val ends = listOf(LocalDate.of(y, 12, 12), LocalDate.of(y + 1, 3, 20), LocalDate.of(y + 1, 6, 26))
+        ends.forEachIndexed { t, end ->
+            if (back > 0 || end.isBefore(today)) data.getJSONArray("notes").put(doc(back * 100 + 1 + t, "Bulletin du ${listOf("1er", "2e", "3e")[t]} trimestre", end, "Note"))
+        }
+        data.getJSONArray("administratifs").put(doc(back * 100 + 10, "Certificat de scolarité ${y}-${y + 1}", LocalDate.of(y, 9, 8)))
+        if (back == 0) {
+            data.getJSONArray("administratifs").put(doc(11, "Règlement intérieur", LocalDate.of(y, 9, 2)))
+            data.getJSONArray("viescolaire").put(doc(20, "Autorisation de sortie pédagogique", LocalDate.of(y, 11, 18)))
+        } else {
+            data.getJSONArray("inscriptions").put(doc(back * 100 + 30, "Fiche de réinscription", LocalDate.of(y + 1, 5, 15)))
+        }
+        return data
+    }
+
+    /** A real PDF, drawn on the phone, so the document viewer works in demo mode. */
+    fun documentFile(id: Int): ByteArray {
+        val back = id / 100
+        val y = yearStart() - back
+        val n = id % 100
+        val pdf = android.graphics.pdf.PdfDocument()
+        val page = pdf.startPage(android.graphics.pdf.PdfDocument.PageInfo.Builder(595, 842, 1).create())
+        val c = page.canvas
+        val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        fun text(s: String, x: Float, yy: Float, size: Float, bold: Boolean = false, color: Int = 0xFF111827.toInt()) {
+            p.textSize = size; p.color = color; p.isFakeBoldText = bold; c.drawText(s, x, yy, p)
+        }
+        p.color = 0xFF4F46E5.toInt(); c.drawRect(0f, 0f, 595f, 92f, p)
+        text(SCHOOL, 40f, 42f, 20f, true, 0xFFFFFFFF.toInt())
+        text("Année scolaire $y-${y + 1} · document de démonstration", 40f, 68f, 11f, false, 0xFFE0E7FF.toInt())
+        text("Camille Exemple · ${if (back == 0) CLASS else if (back == 1) "2nde 4" else "3e B"}", 40f, 128f, 13f, true)
+        if (n in 1..3) {
+            text("Bulletin du ${listOf("1er", "2e", "3e")[n - 1]} trimestre", 40f, 160f, 22f, true)
+            p.color = 0xFFF3F4F6.toInt(); c.drawRect(40f, 182f, 555f, 204f, p)
+            text("Matière", 50f, 198f, 11f, true); text("Moyenne", 330f, 198f, 11f, true); text("Appréciation", 410f, 198f, 11f, true)
+            val remarks = listOf("Très bon travail.", "Bon trimestre, continue.", "Ensemble sérieux.", "Des progrès, persévère.", "Excellent investissement.")
+            var total = 0.0; var coefs = 0.0
+            subjects.forEachIndexed { i, s ->
+                val avg = (s.level + (rnd(id * 13 + i) - 0.5) * 3 - back * 0.4).coerceIn(6.0, 19.5)
+                total += avg * s.coef; coefs += s.coef
+                val yy = 226f + i * 26f
+                text(s.name.lowercase().replaceFirstChar { it.titlecase() }.take(34), 50f, yy, 11f)
+                text(String.format(java.util.Locale.FRANCE, "%.2f", avg), 330f, yy, 11f, true)
+                text(remarks[(id + i) % remarks.size], 410f, yy, 10f, false, 0xFF4B5563.toInt())
+                p.color = 0xFFE5E7EB.toInt(); c.drawLine(40f, yy + 9f, 555f, yy + 9f, p)
+            }
+            val general = total / coefs
+            text("Moyenne générale : " + String.format(java.util.Locale.FRANCE, "%.2f", general) + " / 20", 40f, 520f, 15f, true)
+            text("Appréciation du conseil de classe :", 40f, 556f, 12f, true)
+            text(if (general >= 14) "Excellent trimestre, félicitations du conseil." else "Trimestre satisfaisant, continuez vos efforts.", 40f, 576f, 12f)
+        } else {
+            val title = when (n) { 10 -> "Certificat de scolarité"; 11 -> "Règlement intérieur"; 20 -> "Autorisation de sortie pédagogique"; else -> "Fiche de réinscription" }
+            text(title, 40f, 170f, 22f, true)
+            listOf(
+                "Ce document a été généré par le mode démo d'Ardoise.",
+                "Il remplace les vrais documents d'École Directe pour découvrir",
+                "l'application sans compte. Aucune donnée réelle n'y figure.",
+            ).forEachIndexed { i, l -> text(l, 40f, 210f + i * 20f, 12f) }
+        }
+        text("Ardoise · mode démo", 40f, 810f, 9f, false, 0xFF9CA3AF.toInt())
+        pdf.finishPage(page)
+        val out = java.io.ByteArrayOutputStream()
+        pdf.writeTo(out); pdf.close()
+        return out.toByteArray()
+    }
 }

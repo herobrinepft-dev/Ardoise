@@ -142,7 +142,7 @@ fun RecapScreen(vm: AppViewModel, nav: Nav) {
                 Text("Mon bilan Ardoise", color = Color.White, style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(start = 12.dp).weight(1f))
                 IconButton(onClick = {
                     val text = list.filter { it.value != null }.joinToString("\n") { "${it.emoji} ${it.kicker} : ${fmt(it.value!!, it.decimals)}${it.suffix} ${it.title}" }
-                    ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "Mon bilan Ardoise ✨\n$text"), "Partager mon bilan"))
+                    ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, "Mon bilan Ardoise ✨\n$text\n\nFais le tien avec Ardoise : ${fr.ardoise.app.data.Friends.SITE}"), "Partager mon bilan"))
                 }) { Icon(Icons.Rounded.Share, "Partager", tint = Color.White) }
                 IconButton(onClick = nav.pop) { Icon(Icons.Rounded.Close, "Fermer", tint = Color.White) }
             }

@@ -118,6 +118,22 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---------- Authentication ----------
 
+    // ---------- Welcome tour (first login) ----------
+
+    private val globalPrefs get() = getApplication<Application>().getSharedPreferences("global", android.content.Context.MODE_PRIVATE)
+
+    /** Shown once, after the first interactive login on this phone. */
+    val showWelcome = MutableStateFlow(false)
+
+    private fun prepareWelcome(outcome: LoginOutcome) {
+        if (outcome is LoginOutcome.LoggedIn && !globalPrefs.getBoolean("welcome_done", false)) showWelcome.value = true
+    }
+
+    fun finishWelcome() {
+        globalPrefs.edit().putBoolean("welcome_done", true).apply()
+        showWelcome.value = false
+    }
+
     fun login(username: String, password: String, remember: Boolean) {
         if (username.isBlank() || password.isBlank()) {
             _loginUi.value = LoginUi(error = "Renseignez votre identifiant et votre mot de passe."); return
@@ -125,7 +141,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         _loginUi.value = LoginUi(loading = true)
         viewModelScope.launch {
             try {
-                handle(repo.login(username.trim(), password, remember))
+                val outcome = repo.login(username.trim(), password, remember)
+                prepareWelcome(outcome)
+                handle(outcome)
                 _loginUi.update { it.copy(loading = false) }
             } catch (e: Exception) {
                 _loginUi.value = LoginUi(error = e.userMessage())
@@ -137,7 +155,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val isDemo: Boolean get() = repo.isDemo
 
     fun startDemo() {
-        handle(repo.startDemo())
+        val outcome = repo.startDemo()
+        prepareWelcome(outcome)
+        handle(outcome)
         _snack.value = "Mode démo : élève et données fictifs. Connecte-toi pour voir tes vraies informations."
     }
 
@@ -145,7 +165,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         _loginUi.value = LoginUi(loading = true)
         viewModelScope.launch {
             try {
-                handle(repo.answerQcm(option))
+                val outcome = repo.answerQcm(option)
+                prepareWelcome(outcome)
+                handle(outcome)
                 _loginUi.update { it.copy(loading = false) }
             } catch (e: Exception) {
                 _session.value = Session.LoggedOut
@@ -167,6 +189,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         convStore.clear()
         conversations.value = emptyList()
         conversation.value = blankConversation()
+        fr.ardoise.app.data.TurboSelf.disconnect(getApplication())
         repo.logout()
         avatarStyles.value = emptyMap()
         customPhotos.value = emptyMap()
@@ -615,6 +638,7 @@ Donne :
         grades.value = Load(); weeks.value = emptyMap(); daysOff.value = emptyMap(); homework.value = Load()
         schoolLife.value = Load(); messages.value = Load(); feed.value = Load()
         messageContent.value = emptyMap(); simulated.value = emptyList()
+        documents.value = emptyMap()
     }
 
     fun selectStudent(index: Int) {
@@ -902,6 +926,44 @@ Donne :
             }
         }
     }
+
+    // ---------- Report cards and documents ----------
+
+    /** Documents per school year (« 2025-2026 » → list). */
+    val documents = MutableStateFlow<Map<String, Load<List<fr.ardoise.app.data.SchoolDoc>>>>(emptyMap())
+
+    /** Current school year first, then the archives. */
+    fun documentYears(): List<String> {
+        val acc = (session.value as? Session.Ready)?.account ?: return emptyList()
+        return fr.ardoise.app.data.SchoolDocs.years(acc.schoolYear)
+    }
+
+    fun loadDocuments(year: String, force: Boolean = false) {
+        val st = student ?: return
+        val current = documents.value[year]
+        if (!force && current != null && (current.data != null || current.loading)) return
+        documents.update { it + (year to (current ?: Load()).copy(loading = true, error = null)) }
+        val key = "docs_$year"
+        jobs[key]?.cancel()
+        jobs[key] = viewModelScope.launch {
+            try {
+                val isCurrent = year == documentYears().firstOrNull()
+                val r = repo.documents(st, year, isCurrent)
+                documents.update { it + (year to Load(r.data, offline = r.fromCache, updated = r.time)) }
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                documents.update { it + (year to (it[year] ?: Load()).copy(loading = false, error = e.userMessage())) }
+            }
+        }
+    }
+
+    fun findDocument(key: String): fr.ardoise.app.data.SchoolDoc? =
+        documents.value.values.asSequence().flatMap { it.data.orEmpty() }.firstOrNull { it.key == key }
+
+    fun isDocumentSaved(doc: fr.ardoise.app.data.SchoolDoc) = repo.documentFile(doc) != null
+
+    suspend fun openDocument(doc: fr.ardoise.app.data.SchoolDoc): Result<java.io.File> =
+        runCatching { repo.openDocument(doc) }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
 
     fun loadGrades(force: Boolean = false) = load("grades", grades, force) { repo.grades(it) }
     fun loadHomework(force: Boolean = false) = load("hw", homework, force) { repo.homework(it) }

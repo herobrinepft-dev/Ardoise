@@ -50,6 +50,8 @@ data class Student(
     val className: String,
     val photo: String,
     val school: String,
+    /** Canteen badge number École Directe shares when the school enables it (CANTINE_BARCODE module). */
+    val badge: String = "",
 ) {
     val fullName get() = "$firstName $lastName".trim()
     val initials get() = (firstName.take(1) + lastName.take(1)).uppercase()
@@ -85,6 +87,7 @@ data class Account(
                         className = profile.optJSONObject("classe")?.str("libelle").orEmpty(),
                         photo = profile.str("photo"),
                         school = school,
+                        badge = canteenBadge(acc.optJSONArray("modules")),
                     )
                 )
             } else {
@@ -96,6 +99,7 @@ data class Account(
                         className = it.optJSONObject("classe")?.str("libelle").orEmpty(),
                         photo = it.str("photo"),
                         school = it.str("nomEtablissement").ifBlank { school },
+                        badge = canteenBadge(it.optJSONArray("modules")),
                     )
                 }
             }
@@ -111,6 +115,10 @@ data class Account(
                 students = students,
             )
         }
+
+        private fun canteenBadge(modules: org.json.JSONArray?): String =
+            modules.objects().firstOrNull { it.str("code").equals("CANTINE_BARCODE", true) && it.optBoolean("enable", true) }
+                ?.optJSONObject("params")?.str("numeroBadge").orEmpty().trim()
 
         fun defaultSchoolYear(today: LocalDate = LocalDate.now()): String {
             val start = if (today.monthValue >= 8) today.year else today.year - 1
@@ -521,7 +529,12 @@ data class MessageItem(
     val from: String,
     val read: Boolean,
     val files: Int,
+    /** Sender role from École Directe: "E" = student, "P" = teacher, "A" = staff… */
+    val role: String = "",
 ) {
+    /** True when another student wrote the message (otherwise it comes from the school). */
+    val fromStudent get() = role.equals("E", ignoreCase = true)
+
     companion object {
         fun parseList(root: JSONObject): List<MessageItem> {
             val msgs = root.optJSONObject("data")?.optJSONObject("messages") ?: return emptyList()
@@ -537,6 +550,7 @@ data class MessageItem(
                     from = name.ifBlank { "Expéditeur inconnu" },
                     read = m.bool("read"),
                     files = m.optJSONArray("files")?.length() ?: 0,
+                    role = from?.str("role").orEmpty(),
                 )
             }.sortedByDescending { it.date }
         }

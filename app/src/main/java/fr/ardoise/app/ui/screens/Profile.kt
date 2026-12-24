@@ -135,6 +135,9 @@ fun ProfileCustomizeSheet(vm: AppViewModel, student: Student, onDismiss: () -> U
                 ) { set(style.copy(kind = AvatarKind.INITIALS)) }
             }
 
+            val ctx = androidx.compose.ui.platform.LocalContext.current
+            var pawTaps by remember { mutableIntStateOf(0) }
+            var pawLast by remember { mutableLongStateOf(0L) }
             Text("Icône du compte", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 22.dp, bottom = 10.dp))
             AvatarIcons.chunked(8).forEach { row ->
                 Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -144,7 +147,16 @@ fun ProfileCustomizeSheet(vm: AppViewModel, student: Student, onDismiss: () -> U
                         Box(
                             Modifier.size(38.dp).clip(CircleShape)
                                 .background(if (selected) AvatarColors[style.color.coerceIn(0, AvatarColors.lastIndex)] else MaterialTheme.colorScheme.surfaceContainerHighest)
-                                .clickable { set(style.copy(kind = AvatarKind.ICON, icon = index)) },
+                                .clickable {
+                                    set(style.copy(kind = AvatarKind.ICON, icon = index))
+                                    // Easter egg: tickle the paw 5 times in a row and the cat shows up.
+                                    if (icon == Icons.Rounded.Pets) {
+                                        val now = System.currentTimeMillis()
+                                        pawTaps = if (now - pawLast < 800) pawTaps + 1 else 1
+                                        pawLast = now
+                                        if (pawTaps >= 5) { pawTaps = 0; onDismiss(); fr.ardoise.app.data.EasterEggs.showCat(ctx) }
+                                    }
+                                },
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(icon, null, Modifier.size(20.dp), tint = if (selected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant)

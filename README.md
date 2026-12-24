@@ -176,6 +176,16 @@ Automatique du 1er décembre au 6 janvier, toujours active ou désactivée, au c
 - **Tuile** et **complications** pour le cadran
 - Synchronisation automatique avec le téléphone, couleurs assorties
 
+### 📚 Bulletins et documents
+- Tous tes **bulletins** et documents (certificats, vie scolaire, inscriptions…) **classés par année**
+- **Archives** des années passées, accessibles d'un geste, et **recherche** dans toutes les années
+- Visionneuse intégrée (zoom, plusieurs pages), partage et ouverture dans une autre appli
+- Les documents ouverts restent disponibles **hors ligne**, et sont effacés à la déconnexion
+
+### 👋 Une présentation au premier lancement
+Après ta première connexion, une visite guidée animée te montre l'essentiel d'Ardoise en 30 secondes.
+Tu peux la revoir à tout moment dans **Mon compte › Présentation d'Ardoise**.
+
 ### 🥚 Et aussi…
 Messagerie, vie scolaire (absences, retards, sanctions), espace **Parcoursup**, mode **démo** sans compte,
 mises à jour intégrées depuis GitHub, notifications en arrière-plan… et près de vingt **easter eggs** à dénicher.

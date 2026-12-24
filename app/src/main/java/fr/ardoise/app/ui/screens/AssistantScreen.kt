@@ -169,7 +169,8 @@ fun AssistantScreen(vm: AppViewModel, nav: Nav) {
                     Text(
                         "• Vos questions et, si vous l'activez, un résumé de vos données scolaires (classe, notes, moyennes, devoirs, contenus de cours) y sont envoyés.\n" +
                             "• Votre nom, votre identifiant et votre établissement ne sont jamais envoyés.\n" +
-                            "• La connexion à ce serveur n'est pas chiffrée (HTTP).\n" +
+                            (if (settings.aiUrl.startsWith("https://")) "• La connexion est chiffrée (HTTPS) jusqu'au site d'Ardoise, qui transmet ensuite ta demande au serveur d'IA.\n"
+                            else "• La connexion à ce serveur n'est pas chiffrée (HTTP).\n") +
                             "• L'IA peut se tromper : vérifiez les informations importantes.",
                         style = MaterialTheme.typography.bodyMedium,
                     )

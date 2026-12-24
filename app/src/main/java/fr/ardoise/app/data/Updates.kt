@@ -32,6 +32,20 @@ data class Release(
 object Changelog {
     val entries = listOf(
         Release(
+            "1.9.0", "Bulletins, documents et visite guidée", """
+- 📚 **Bulletins et documents** : retrouve tous tes bulletins et documents, classés par année, dans Mon compte › Vie scolaire.
+- 🗄️ **Archives** : les années passées sont à un geste, avec une recherche dans toutes les années.
+- 👀 Visionneuse intégrée avec zoom, partage et ouverture dans une autre appli. Les documents ouverts restent disponibles hors ligne.
+- 👋 **Visite guidée** animée après la première connexion, à revoir dans Mon compte › Présentation d'Ardoise.
+- 💬 **Nouvelle messagerie** : onglets Tout / École / Élèves, messages rangés par période, avatars colorés et filtre « non lus ».
+- 🍽️ **Cartes de cantine** : ajoute ton badge du self (à la main ou depuis une photo du code-barres) et présente-le au lecteur directement avec ton téléphone, en luminosité maximale. Ta carte École Directe est ajoutée toute seule si ton établissement la partage.
+- 🍴 **TurboSelf** : connecte ton compte de cantine pour voir ton solde (et les repas qu'il te reste), réserver ou annuler tes repas de la semaine, consulter ton historique et afficher ton QR code du self.
+- 🔒 **Assistant IA en HTTPS** : il passe maintenant par le site d'Ardoise, avec une connexion chiffrée (la connexion directe reste disponible dans les réglages de l'IA).
+- 🔗 **Partage par lien** : invite tes potes avec un lien du site officiel (ardoise-eleve.pages.dev). Un simple toucher ouvre Ardoise et pré-remplit ton code d'ami ; il y a aussi un QR code à faire scanner.
+- 🐱 Un nouvel easter egg tout doux s'est caché dans l'appli…
+""".trim(), LocalDate.of(2026, 12, 24),
+        ),
+        Release(
             "1.8.1", "Les amis en ligne", """
 - 👋 **Les codes amis fonctionnent** : Ardoise est maintenant reliée à son serveur. Partage ton code, ajoute tes potes et compare vos emplois du temps si vous le souhaitez.
 - 🔒 À la première ouverture, accepte les CGU et la politique de confidentialité pour activer les amis.

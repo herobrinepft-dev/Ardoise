@@ -74,7 +74,10 @@ class DiskCache(context: Context) {
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
-const val DEFAULT_AI_URL = "http://38.247.187.124:18080"
+/** AI server reached through the Ardoise website: HTTPS from the phone, relayed to the llama.cpp server. */
+const val DEFAULT_AI_URL = "https://ardoise-eleve.pages.dev/ai"
+/** The same llama.cpp server reached directly (plain HTTP). */
+const val DIRECT_AI_URL = "http://38.247.187.124:18080"
 
 data class AppSettings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
@@ -117,7 +120,10 @@ class SettingsStore(context: Context) {
         notifSchoolLife = prefs.getBoolean("n_vs", true),
         notifTimetable = prefs.getBoolean("n_tt", true),
         notifInterval = prefs.getInt("n_interval", 60),
-        aiUrl = prefs.getString("ai_url", DEFAULT_AI_URL) ?: DEFAULT_AI_URL,
+        // Older versions saved the direct HTTP address as the default: move them to the HTTPS relay once.
+        aiUrl = (prefs.getString("ai_url", DEFAULT_AI_URL) ?: DEFAULT_AI_URL).let { u ->
+            if (u == DIRECT_AI_URL && !prefs.getBoolean("ai_url_v2", false)) DEFAULT_AI_URL else u
+        },
         aiConsent = prefs.getBoolean("ai_consent", false),
         aiThinking = prefs.getBoolean("ai_think", false),
         aiIncludeData = prefs.getBoolean("ai_data", true),
@@ -139,6 +145,7 @@ class SettingsStore(context: Context) {
         .putBoolean("n_tt", s.notifTimetable)
         .putInt("n_interval", s.notifInterval)
         .putString("ai_url", s.aiUrl)
+        .putBoolean("ai_url_v2", true)
         .putBoolean("ai_consent", s.aiConsent)
         .putBoolean("ai_think", s.aiThinking)
         .putBoolean("ai_data", s.aiIncludeData)

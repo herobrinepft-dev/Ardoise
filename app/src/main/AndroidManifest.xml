@@ -29,6 +29,13 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="ardoise" />
             </intent-filter>
+            <!-- Friend invitations shared as https links: opened directly by the app (verified App Link). -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="ardoise-eleve.pages.dev" android:pathPrefix="/ami/" />
+            </intent-filter>
         </activity>
 
         <activity-alias

@@ -94,6 +94,18 @@ fun MoreScreen(vm: AppViewModel, nav: Nav) {
             item { SectionTitle("Vie scolaire") }
             item {
                 AppCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                    ListRow(
+                        Icons.Rounded.FolderOpen, "Bulletins et documents", "Classés par année, avec les archives",
+                        onClick = { nav.push("documents") }, trailing = { ChevronRight() },
+                    )
+                    ListRow(
+                        Icons.Rounded.CreditCard, "Cartes de cantine", "Ton badge du self, toujours sur toi",
+                        onClick = { nav.push("canteen") }, trailing = { ChevronRight() },
+                    )
+                    ListRow(
+                        Icons.Rounded.Restaurant, "TurboSelf", "Solde, réservations et historique de la cantine",
+                        onClick = { nav.push("turboself") }, trailing = { ChevronRight() },
+                    )
                     val l = life.data
                     ListRow(
                         Icons.Rounded.EventBusy, "Absences et retards",
@@ -149,6 +161,7 @@ fun MoreScreen(vm: AppViewModel, nav: Nav) {
                         Profiles.list(androidx.compose.ui.platform.LocalContext.current).size.let { if (it > 1) "$it comptes enregistrés" else "Ajouter un autre compte École Directe" },
                         onClick = { nav.push("accounts") }, trailing = { ChevronRight() },
                     )
+                    ListRow(Icons.Rounded.WavingHand, "Présentation d'Ardoise", "Revoir la visite guidée", onClick = { nav.push("welcome") }, trailing = { ChevronRight() })
                     ListRow(Icons.Rounded.Brush, "Personnalisation", "Palettes, 16 icônes, édition de Noël", onClick = { nav.push("personalize") }, trailing = { ChevronRight() })
                     ListRow(Icons.Rounded.SystemUpdate, "Mises à jour", "Version ${Updates.current} · nouveautés", onClick = { nav.push("updates") }, trailing = { ChevronRight() })
                     ListRow(Icons.Rounded.Settings, "Paramètres", "Thème, notifications, IA", onClick = { nav.push("settings") }, trailing = { ChevronRight() })
@@ -323,83 +336,6 @@ private fun SanctionCard(s: Sanction) {
 }
 
 // ======================= Messages =======================
-
-@Composable
-fun MessagesScreen(vm: AppViewModel, nav: Nav) {
-    val state by vm.messages.collectAsStateWithLifecycle()
-    LaunchedEffect(Unit) { vm.loadMessages() }
-    var query by rememberSaveable { mutableStateOf("") }
-    val list = state.data.orEmpty().filter {
-        query.isBlank() || it.subject.contains(query, true) || it.from.contains(query, true)
-    }
-
-    Page(
-        title = "Messagerie", onBack = nav.pop,
-        subtitle = state.data?.let { m -> "${m.count { !it.read }} non lu(s)" },
-        refreshing = state.loading, onRefresh = { vm.loadMessages(true) },
-    ) {
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
-            item { StatusBanner(state.error, state.offline, state.updated) { vm.loadMessages(true) } }
-            item {
-                OutlinedTextField(
-                    value = query, onValueChange = { query = it },
-                    placeholder = { Text("Rechercher un message") },
-                    leadingIcon = { Icon(Icons.Rounded.Search, null) },
-                    singleLine = true, shape = RoundedCornerShape(18.dp),
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
-                )
-            }
-            when {
-                state.data == null && state.loading -> item { SkeletonList(6, 64.dp) }
-                list.isEmpty() -> item { EmptyState(Icons.Rounded.Inbox, "Aucun message", if (query.isBlank()) null else "Aucun résultat pour « $query »") }
-                else -> item {
-                    AppCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-                        list.forEachIndexed { i, m ->
-                            if (i > 0) HorizontalDivider(Modifier.padding(start = 72.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                            MessageRow(m) { vm.openMessage(m.id); nav.push("msg:${m.id}") }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun MessageRow(m: MessageItem, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        val initials = m.from.split(" ").filter { it.isNotBlank() && it.first().isLetter() && it.length > 1 && !it.endsWith(".") }
-            .takeLast(2).joinToString("") { it.take(1) }.uppercase()
-        Avatar(initials, null, 42.dp, MaterialTheme.colorScheme.secondaryContainer)
-        Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    m.from, style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = if (m.read) FontWeight.Normal else FontWeight.Bold,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
-                )
-                Text(
-                    m.date?.ago().orEmpty(), style = MaterialTheme.typography.labelSmall,
-                    color = if (m.read) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
-                )
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    m.subject, style = MaterialTheme.typography.bodyMedium,
-                    color = if (m.read) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
-                    fontWeight = if (m.read) FontWeight.Normal else FontWeight.SemiBold,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
-                )
-                if (m.files > 0) Icon(Icons.Rounded.AttachFile, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (!m.read) Box(Modifier.padding(start = 6.dp).size(8.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary))
-            }
-        }
-    }
-}
 
 @Composable
 fun MessageDetailScreen(vm: AppViewModel, nav: Nav, id: Int) {
@@ -697,8 +633,29 @@ private fun AiSettings(vm: AppViewModel, s: AppSettings) {
             vm.updateSettings { it.copy(aiThinking = v) }
         }
         Column(Modifier.padding(16.dp)) {
-            Text("Serveur llama.cpp", style = MaterialTheme.typography.titleSmall)
+            Text("Connexion au serveur d'IA", style = MaterialTheme.typography.titleSmall)
             Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(
+                    selected = url.trim() == DEFAULT_AI_URL,
+                    onClick = { url = DEFAULT_AI_URL; vm.updateSettings { it.copy(aiUrl = DEFAULT_AI_URL) }; vm.checkAi(force = true) },
+                    label = { Text("Via le site · HTTPS", maxLines = 1) }, leadingIcon = { Icon(Icons.Rounded.Lock, null, Modifier.size(18.dp)) },
+                )
+                FilterChip(
+                    selected = url.trim() == fr.ardoise.app.data.DIRECT_AI_URL,
+                    onClick = { url = fr.ardoise.app.data.DIRECT_AI_URL; vm.updateSettings { it.copy(aiUrl = fr.ardoise.app.data.DIRECT_AI_URL) }; vm.checkAi(force = true) },
+                    label = { Text("Directe", maxLines = 1) }, leadingIcon = { Icon(Icons.Rounded.LockOpen, null, Modifier.size(18.dp)) },
+                )
+            }
+            Text(
+                when {
+                    url.trim() == DEFAULT_AI_URL -> "Recommandé : la connexion est chiffrée jusqu'au site d'Ardoise, qui relaie ta demande au serveur d'IA. Fonctionne aussi sur les réseaux qui bloquent le HTTP."
+                    url.trim().startsWith("http://") -> "Connexion non chiffrée : la demande va directement au serveur d'IA, en clair."
+                    else -> "Adresse personnalisée d'un serveur compatible OpenAI."
+                },
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 4.dp, bottom = 10.dp),
+            )
             OutlinedTextField(
                 value = url, onValueChange = { url = it }, singleLine = true,
                 shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth(),

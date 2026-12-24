@@ -22,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -269,6 +270,8 @@ private fun SocialOnboarding(vm: AppViewModel, busy: Boolean, error: String?) {
 @Composable
 private fun MyCodeCard(profile: Social.Profile, onNewCode: () -> Unit) {
     val ctx = LocalContext.current
+    var showQr by remember { mutableStateOf(false) }
+    if (showQr) InviteQrDialog(profile.friendCode) { showQr = false }
     Surface(
         shape = RoundedCornerShape(26.dp), color = MaterialTheme.colorScheme.primaryContainer,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
@@ -289,9 +292,13 @@ private fun MyCodeCard(profile: Social.Profile, onNewCode: () -> Unit) {
                     android.widget.Toast.makeText(ctx, "Code copié", android.widget.Toast.LENGTH_SHORT).show()
                 }) { Icon(Icons.Rounded.ContentCopy, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Copier") }
                 Button(onClick = {
-                    val text = "Ajoute-moi sur Ardoise 📅 Mon code d'ami : ${profile.friendCode}\n\nOu ouvre ce lien sur ton téléphone : ${Friends.linkFor(profile.friendCode)}"
-                    ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), "Partager mon code"))
+                    val link = Friends.linkFor(profile.friendCode)
+                    val text = "Ajoute-moi sur Ardoise 👋 Touche ce lien pour m'ajouter en ami : $link\n\n(ou entre mon code ${profile.friendCode} dans Mes potes)"
+                    val send = Intent(Intent.ACTION_SEND).setType("text/plain")
+                        .putExtra(Intent.EXTRA_TEXT, text).putExtra(Intent.EXTRA_TITLE, "Rejoins-moi sur Ardoise")
+                    ctx.startActivity(Intent.createChooser(send, "Partager mon lien d'ami"))
                 }) { Icon(Icons.Rounded.Share, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Partager") }
+                IconButton(onClick = { showQr = true }) { Icon(Icons.Rounded.QrCode2, "QR code d'invitation", tint = MaterialTheme.colorScheme.onPrimaryContainer) }
                 IconButton(onClick = onNewCode) { Icon(Icons.Rounded.Autorenew, "Changer de code", tint = MaterialTheme.colorScheme.onPrimaryContainer) }
             }
         }
@@ -506,5 +513,34 @@ fun FriendDetailScreen(vm: AppViewModel, nav: Nav, id: String) {
             Button(onClick = { vm.removeFriend(f.id); confirmRemove = false; nav.pop() }, colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)) { Text("Retirer") }
         },
         dismissButton = { TextButton(onClick = { confirmRemove = false }) { Text("Annuler") } },
+    )
+}
+
+
+/** Big QR code of the invitation link: a friend scans it with the camera and lands on the app (or the website). */
+@Composable
+private fun InviteQrDialog(code: String, onDismiss: () -> Unit) {
+    val link = Friends.linkFor(code)
+    val qr = remember(link) { runCatching { fr.ardoise.app.data.CanteenCards.encode(link, fr.ardoise.app.data.CanteenCards.Format.QR, 720, 720) }.getOrNull() }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Scanne pour m'ajouter") },
+        text = {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+                if (qr != null) androidx.compose.foundation.Image(
+                    qr.asImageBitmap(), "QR code de mon lien d'ami",
+                    filterQuality = androidx.compose.ui.graphics.FilterQuality.None,
+                    modifier = Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(20.dp)).background(Color.White).padding(10.dp),
+                )
+                Spacer(Modifier.height(12.dp))
+                Text(code, fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 24.sp, letterSpacing = 2.sp)
+                Text(
+                    "Ton ami ouvre l'appareil photo de son téléphone et vise ce code : Ardoise s'ouvre (ou le site, s'il ne l'a pas encore).",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(top = 8.dp),
+                )
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Fermer") } },
     )
 }

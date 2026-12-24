@@ -88,11 +88,11 @@ object Profiles {
     /** Deletes everything stored for a profile. */
     fun remove(ctx: Context, id: String) {
         val sfx = suffixOf(id)
-        listOf("secure_store", "settings", "avatars", "social", "legal", "friends", "tasks", "focus").forEach {
+        listOf("secure_store", "settings", "avatars", "social", "legal", "friends", "tasks", "focus", "canteen").forEach {
             ctx.getSharedPreferences(it + sfx, Context.MODE_PRIVATE).edit().clear().commit()
             if (sfx.isNotEmpty()) ctx.deleteSharedPreferences(it + sfx)
         }
-        listOf("ed_cache", "avatars", "ai", "friends").forEach { File(ctx.filesDir, it + sfx).deleteRecursively() }
+        listOf("ed_cache", "avatars", "ai", "friends", "documents").forEach { File(ctx.filesDir, it + sfx).deleteRecursively() }
         photoFile(ctx, id).delete()
         save(ctx, list(ctx).filter { it.id != id })
         if (active(ctx) == id) setActive(ctx, list(ctx).firstOrNull { it.id != id }?.id ?: "default")

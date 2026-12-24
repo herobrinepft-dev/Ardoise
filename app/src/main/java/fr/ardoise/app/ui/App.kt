@@ -53,7 +53,12 @@ fun ArdoiseApp(vm: AppViewModel) {
         is Session.Ready -> {
             // Terms of use and privacy policy must be accepted (again, after a major update) first.
             val legal by vm.legalPending.collectAsStateWithLifecycle()
-            if (legal.isNotEmpty()) LegalConsentScreen(vm, legal) else MainShell(vm, s.account)
+            val welcome by vm.showWelcome.collectAsStateWithLifecycle()
+            when {
+                legal.isNotEmpty() -> LegalConsentScreen(vm, legal)
+                welcome -> WelcomeScreen(s.account.students.firstOrNull()?.firstName?.lowercase()?.replaceFirstChar { it.titlecase() }.orEmpty(), onDone = vm::finishWelcome)
+                else -> MainShell(vm, s.account)
+            }
         }
     }
 }
@@ -139,7 +144,7 @@ private fun MainShell(vm: AppViewModel, account: Account) {
         contentWindowInsets = WindowInsets(0),
         bottomBar = {
             // Full-screen experiences (games, story, snow globe) hide the tab bar.
-            val immersive = stack.lastOrNull()?.let { it.startsWith("game:") || it == "recap" || it == "wrapped" || it == "snowglobe" } == true
+            val immersive = stack.lastOrNull()?.let { it.startsWith("game:") || it == "recap" || it == "wrapped" || it == "snowglobe" || it == "welcome" || it.startsWith("docview:") || it.startsWith("canteen:") } == true
             if (!immersive) {
             if (fr.ardoise.app.ui.theme.LocalGlass.current) {
                 HorizontalDivider(color = androidx.compose.ui.graphics.Color.White.copy(alpha = if (fr.ardoise.app.ui.theme.LocalIsDark.current) 0.12f else 0.7f))
@@ -202,6 +207,12 @@ private fun MainShell(vm: AppViewModel, account: Account) {
                     route == "game:flakes" -> FlakesGameScreen(nav)
                     route == "recap" -> RecapScreen(vm, nav)
                     route == "wrapped" -> WrappedScreen(vm, nav)
+                    route == "documents" -> DocumentsScreen(vm, nav)
+                    route == "canteen" -> CanteenScreen(vm, nav)
+                    route == "turboself" -> TurboSelfScreen(vm, nav)
+                    route.startsWith("canteen:") -> CanteenCardScreen(nav, route.removePrefix("canteen:"))
+                    route.startsWith("docview:") -> DocumentViewerScreen(vm, nav, route.removePrefix("docview:"))
+                    route == "welcome" -> WelcomeScreen(vm.student?.firstName?.lowercase()?.replaceFirstChar { it.titlecase() }.orEmpty(), onDone = nav.pop)
                     route == "snowglobe" -> fr.ardoise.app.ui.components.SnowGlobeScreen(onBack = nav.pop)
                     route == "advent" -> fr.ardoise.app.ui.components.AdventScreen(onBack = nav.pop)
                     route == "privacy" -> PrivacyScreen(vm, nav)
@@ -233,6 +244,8 @@ private fun MainShell(vm: AppViewModel, account: Account) {
     val sleigh by fr.ardoise.app.data.EasterEggs.sleigh.collectAsStateWithLifecycle()
     fr.ardoise.app.ui.components.GiftRainOverlay(gifts)
     fr.ardoise.app.ui.components.SleighOverlay(sleigh)
+    val cat by fr.ardoise.app.data.EasterEggs.cat.collectAsStateWithLifecycle()
+    fr.ardoise.app.ui.components.CatOverlay(cat)
 
     if (showSwitcher) StudentSwitcher(vm, account) { showSwitcher = false }
 }

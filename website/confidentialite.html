@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Politique de confidentialité — Ardoise</title>
+  <meta name="description" content="Politique de confidentialité de l'application Ardoise.">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="logo" href="/">← Ardoise</a>
+  <a class="btn small" style="margin-left:auto" href="https://github.com/herobrinepft-dev/Ardoise/releases/latest">Télécharger</a>
+</div></header>
+<main class="doc">
+<h1>Politique de confidentialité</h1>
+<p><em>Version 2.0 — en vigueur le 24 décembre 2026</em></p>
+<p>Ardoise est conçue pour garder un maximum de choses <strong>sur ton téléphone</strong>. Voici exactement ce qui part, où, et pourquoi.</p>
+<h2>1. Ce qui reste sur ton téléphone</h2>
+<ul>
+<li>Tes identifiants École Directe (s'ils sont mémorisés), <strong>chiffrés</strong> avec une clé du système Android.</li>
+<li>Tes notes, ton emploi du temps, tes devoirs et tes messages, mis en cache pour fonctionner hors ligne.</li>
+<li>Tes bulletins et documents scolaires que tu as téléchargés.</li>
+<li>Tes cartes de cantine (nom, numéro, solde, notes), ajoutées à la main, depuis une photo ou depuis ton badge École Directe. Elles ne sont envoyées nulle part.</li>
+<li>Tes réglages, ta photo de profil personnalisée, tes conversations avec l'assistant IA.</li>
+</ul>
+<p>Tout cela est effacé quand tu te déconnectes ou que tu désinstalles l'application.</p>
+<h2>2. École Directe</h2>
+<p>Pour afficher tes informations, Ardoise échange directement avec les serveurs d'École Directe (Aplim), comme le site officiel. Ces données sont régies par la politique de confidentialité d'École Directe et de ton établissement.</p>
+<h2>3. TurboSelf (facultatif)</h2>
+<p>Seulement si tu connectes ton compte TurboSelf : ton identifiant et ton mot de passe TurboSelf sont envoyés <strong>uniquement aux serveurs de TurboSelf</strong>, pour récupérer ton solde, tes réservations, ton historique et ton QR code du self, et pour réserver ou annuler tes repas. Ils sont gardés <strong>chiffrés</strong> sur ton téléphone, et ces données ne passent jamais par le serveur Ardoise. Elles sont régies par la politique de confidentialité de TurboSelf. Tout est effacé quand tu déconnectes TurboSelf ou ton compte.</p>
+<h2>4. Le serveur Ardoise (amis, conditions, préférences)</h2>
+<p>Quand tu acceptes ces documents, Ardoise crée un <strong>compte anonyme</strong> sur son serveur (Cloudflare Workers, base de données Turso). Il contient :</p>
+<table>
+<thead>
+<tr>
+<th>Donnée</th>
+<th>Pourquoi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Identifiant aléatoire et code d'ami</td>
+<td>Te retrouver quand un ami saisit ton code</td>
+</tr>
+<tr>
+<td>Empreinte (hachage) d'un jeton secret</td>
+<td>Prouver que c'est bien ton téléphone, sans stocker le jeton lui-même</td>
+</tr>
+<tr>
+<td>Nom affiché et classe (facultatifs, choisis par toi)</td>
+<td>Les montrer à tes amis</td>
+</tr>
+<tr>
+<td>Demandes d'amis et liste d'amis</td>
+<td>Faire fonctionner les amis</td>
+</tr>
+<tr>
+<td>Emploi du temps partagé (matières, horaires, et si tu le choisis salles et professeurs)</td>
+<td>Le montrer <strong>uniquement à tes amis acceptés</strong>, jusqu'à la date d'expiration choisie</td>
+</tr>
+<tr>
+<td>Préférences d'affichage (thème, couleurs…)</td>
+<td>Les sauvegarder</td>
+</tr>
+<tr>
+<td>Versions des CGU et de cette politique acceptées, avec la date</td>
+<td>Prouver ton accord et te redemander si elles changent</td>
+</tr>
+</tbody>
+</table>
+<p>Le serveur <strong>ne reçoit jamais</strong> : ton identifiant ou ton mot de passe École Directe, tes notes, tes messages, ton adresse, ni ton nom complet (sauf si tu l'écris toi-même comme nom affiché).</p>
+<p>Un emploi du temps partagé est supprimé de lui-même à sa date d'expiration (40 jours au maximum) ou dès que tu mets le partage en pause.</p>
+<h2>5. L'assistant IA (facultatif)</h2>
+<p>Seulement si tu l'actives et l'acceptes : tes questions, et si tu le choisis un résumé de tes notes et devoirs, sont envoyés au serveur d'IA configuré dans les réglages. <strong>Ton nom, ton identifiant et ton établissement ne sont jamais envoyés à l'IA.</strong></p>
+<p>Par défaut, ils passent par le site d'Ardoise (ardoise-eleve.pages.dev, hébergé par Cloudflare) : la connexion est chiffrée (HTTPS) entre ton téléphone et le site, qui transmet ensuite la demande au serveur d'IA, sans l'enregistrer. Si tu choisis la connexion « Directe » dans les réglages, ils vont directement au serveur d'IA, <strong>sans chiffrement</strong>.</p>
+<h2>6. Le site et les liens d'invitation</h2>
+<p>Quand tu partages ton lien d'ami (ardoise-eleve.pages.dev/ami/…), il contient seulement ton <strong>code d'ami</strong>. Le site ne dépose aucun cookie et n'a pas de mesure d'audience. Comme pour toute visite, son hébergeur (Cloudflare) voit l'adresse IP de la personne qui l'ouvre.</p>
+<h2>7. Mises à jour</h2>
+<p>Ardoise vérifie les nouvelles versions sur GitHub. GitHub voit alors l'adresse IP de ton téléphone, comme pour n'importe quelle visite de site.</p>
+<h2>8. Pas de publicité, pas de pistage</h2>
+<p>Ardoise ne contient ni publicité, ni outil de mesure d'audience, ni traceur, et ne vend aucune donnée.</p>
+<h2>9. Durée de conservation</h2>
+<ul>
+<li>Compte Ardoise : tant que tu l'utilises. Tu peux le supprimer à tout moment, et cela efface aussi tes amis, partages, préférences et l'historique de tes accords.</li>
+<li>Journaux techniques du serveur (adresse IP pour limiter les abus) : quelques jours au maximum.</li>
+</ul>
+<h2>10. Tes droits</h2>
+<p>Conformément au RGPD, tu peux accéder à tes données, les corriger, les supprimer, t'opposer à leur traitement ou en demander une copie. Depuis l'application : <strong>Plus › Confidentialité</strong> (supprimer mon compte Ardoise, consulter l'historique de mes accords). Pour toute autre demande, ouvre une « issue » sur github.com/herobrinepft-dev/Ardoise. Tu peux aussi saisir la CNIL (cnil.fr).</p>
+<p>Si tu as moins de 15 ans, l'utilisation du serveur Ardoise (amis) nécessite l'accord d'un parent ou responsable légal.</p>
+<h2>11. Sécurité</h2>
+<p>Toutes les connexions sont chiffrées (HTTPS), sauf l'assistant IA en connexion « Directe » et le trajet entre le site et le serveur d'IA (voir la partie 5). Les clés d'accès à la base de données restent sur le serveur et ne sont jamais dans l'application.</p>
+<p style="margin-top:40px"><a href="/">Retour à l'accueil</a></p>
+</main>
+</body>
+</html>
