@@ -367,7 +367,7 @@ private fun GiftContent(onUsePalette: () -> Unit, onSnowGlobe: () -> Unit, onClo
         Spacer(Modifier.height(16.dp))
         GiftItem("🌌", "Palette exclusive « Aurore »", "Une nouvelle couleur pour toute l'application, et ta montre.", "L'utiliser", onUsePalette)
         Spacer(Modifier.height(10.dp))
-        GiftItem("🔮", "Une boule à neige", "Secoue ton téléphone pour faire tomber la neige. Toujours là, dans Plus › Personnalisation.", "La secouer", onSnowGlobe)
+        GiftItem("🔮", "Une boule à neige", "Secoue ton téléphone pour faire tomber la neige. Toujours là, dans Mon compte › Personnalisation.", "La secouer", onSnowGlobe)
         Spacer(Modifier.height(20.dp))
         Button(
             onClick = onClose,

@@ -213,7 +213,7 @@ Certaines surcouches arrêtent les applications en arrière-plan, ce qui retarde
 
 ### 2. Mettre à jour
 
-Ardoise vérifie elle-même les nouvelles versions : **Plus › Mises à jour**. Tu peux aussi télécharger la nouvelle APK
+Ardoise vérifie elle-même les nouvelles versions : **Mon compte › Mises à jour**. Tu peux aussi télécharger la nouvelle APK
 et l'installer par-dessus l'ancienne : **tes données sont conservées**.
 
 ### 3. Sur ta montre Wear OS
@@ -297,7 +297,7 @@ flowchart LR
 - Tes notes, messages et devoirs restent entre ton téléphone et École Directe.
 - L'**assistant IA** ne reçoit ni ton nom, ni ton identifiant, ni ton établissement, et seulement après ton accord.
 - Le **serveur Ardoise** (facultatif) ne connaît qu'un compte anonyme : le nom affiché que tu choisis, ton code d'ami,
-  tes amis et l'emploi du temps que tu décides de partager. Tu peux tout supprimer depuis **Plus › Confidentialité**.
+  tes amis et l'emploi du temps que tu décides de partager. Tu peux tout supprimer depuis **Mon compte › Confidentialité**.
 - **Aucune publicité, aucun traceur.**
 - Les documents complets : [CGU](app/src/main/assets/legal/cgu.md) et [politique de confidentialité](app/src/main/assets/legal/privacy.md).
 
@@ -315,7 +315,7 @@ Désinstalle-la, puis installe l'APK des Releases.
 <details>
 <summary><b>Je ne reçois pas les notifications</b></summary>
 
-Vérifie que les notifications d'Ardoise sont autorisées (**Plus › Paramètres**), puis désactive l'optimisation de batterie
+Vérifie que les notifications d'Ardoise sont autorisées (**Mon compte › Paramètres**), puis désactive l'optimisation de batterie
 pour Ardoise (voir les conseils par marque ci-dessus).
 </details>
 
@@ -335,7 +335,7 @@ Oui : sur l'écran de connexion, touche **Découvrir sans compte**. Tu explores 
 <details>
 <summary><b>Est-ce que ça marche avec un compte parent ?</b></summary>
 
-Oui. Avec plusieurs enfants, passe de l'un à l'autre depuis **Plus › Mon compte › Changer d'enfant**.
+Oui. Avec plusieurs enfants, passe de l'un à l'autre depuis **Mon compte › Changer d'enfant**.
 </details>
 
 ---

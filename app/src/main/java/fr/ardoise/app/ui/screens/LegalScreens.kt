@@ -114,7 +114,7 @@ fun LegalConsentScreen(vm: AppViewModel, docs: List<Legal.Doc>) {
                 Spacer(Modifier.height(10.dp))
                 Text(
                     "Moins de 15 ans ? Lis ces documents avec un parent ou ton responsable légal. " +
-                        "La date et la version acceptées sont enregistrées ; tu peux les retrouver dans Plus › Confidentialité.",
+                        "La date et la version acceptées sont enregistrées ; tu peux les retrouver dans Mon compte › Confidentialité.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(Modifier.height(16.dp))
@@ -178,7 +178,7 @@ fun LegalDocumentScreen(kindKey: String, onBack: () -> Unit) {
     }
 }
 
-/** Plus › Confidentialité: documents, consent history, online account (recovery, deletion). */
+/** Mon compte › Confidentialité: documents, consent history, online account (recovery, deletion). */
 @Composable
 fun PrivacyScreen(vm: AppViewModel, nav: Nav) {
     val ctx = LocalContext.current

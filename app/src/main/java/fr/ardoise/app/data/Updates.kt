@@ -32,6 +32,13 @@ data class Release(
 object Changelog {
     val entries = listOf(
         Release(
+            "1.8.1", "Les amis en ligne", """
+- 👋 **Les codes amis fonctionnent** : Ardoise est maintenant reliée à son serveur. Partage ton code, ajoute tes potes et compare vos emplois du temps si vous le souhaitez.
+- 🔒 À la première ouverture, accepte les CGU et la politique de confidentialité pour activer les amis.
+- 🛠️ Les textes indiquent maintenant le bon chemin : touche ta photo de profil sur l'accueil pour ouvrir **Mon compte**.
+""".trim(), LocalDate.of(2026, 12, 24),
+        ),
+        Release(
             "1.8.0", "Ardoise Wrapped", """
 - 🎧 **Ardoise Wrapped** : revis ton année en story animée ! Tes notes, ton top 5 des matières, ta moyenne, ta meilleure note, ta courbe de progression, ta semaine type, tes devoirs, tes révisions et tes records.
 - ❓ Un **quiz** pour deviner ta meilleure matière, et une **carte de personnalité** à retourner.
@@ -59,7 +66,7 @@ object Changelog {
 - 🎁 De nouvelles surprises de saison sont cachées dans l'application…
 - 👋 **Amis par code** : chacun a un code unique (ex. K7P2-9QXM) à copier ou partager. Demandes d'amis à accepter ou refuser, annulation, suppression à tout moment.
 - 📅 L'emploi du temps partagé se met à jour tout seul pour tes amis, jusqu'à la date que tu choisis.
-- 🔒 **CGU et politique de confidentialité** à accepter, avec historique de tes accords dans Plus › Confidentialité. Suppression de ton compte en ligne en un appui.
+- 🔒 **CGU et politique de confidentialité** à accepter, avec historique de tes accords dans Mon compte › Confidentialité. Suppression de ton compte en ligne en un appui.
 - ☁️ Sauvegarde de tes préférences et clé de récupération pour changer de téléphone.
 - ⌚ Montre : couleurs et compte à rebours de Noël.
 """.trim(), LocalDate.of(2026, 12, 18),

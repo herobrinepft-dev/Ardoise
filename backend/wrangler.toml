@@ -5,7 +5,7 @@ workers_dev = true
 
 [vars]
 # Remplace par l'URL de ta base Turso (turso db show ardoise --url).
-TURSO_DATABASE_URL = ""
+TURSO_DATABASE_URL = "libsql://ardoise-herobrinepft-dev.aws-ap-northeast-1.turso.io"
 
 # Le jeton Turso est un secret : npx wrangler secret put TURSO_AUTH_TOKEN
 # Il ne doit jamais apparaître ici, dans le dépôt Git ou dans l'APK.
