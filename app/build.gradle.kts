@@ -19,8 +19,8 @@ android {
         applicationId = "fr.ardoise.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 8
-        versionName = "1.7.0"
+        versionCode = 9
+        versionName = "1.8.0"
         // GitHub repository ("owner/name") whose Releases host the APKs. Can be changed in the app.
         buildConfigField("String", "UPDATE_REPO", "\"${project.findProperty("ardoise.updateRepo") ?: ""}\"")
         // Public URL of the Ardoise social API (Cloudflare Worker, see /backend). Not a secret:

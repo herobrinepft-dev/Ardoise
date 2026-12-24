@@ -32,6 +32,16 @@ data class Release(
 object Changelog {
     val entries = listOf(
         Release(
+            "1.8.0", "Ardoise Wrapped", """
+- 🎧 **Ardoise Wrapped** : revis ton année en story animée ! Tes notes, ton top 5 des matières, ta moyenne, ta meilleure note, ta courbe de progression, ta semaine type, tes devoirs, tes révisions et tes records.
+- ❓ Un **quiz** pour deviner ta meilleure matière, et une **carte de personnalité** à retourner.
+- 🎵 **Ta musique de fond** : choisis le morceau de ton choix sur ton téléphone avec le bouton 🎵, Ardoise s'en souvient.
+- 📤 Partage ta carte récap en image.
+- ⌚ Montre : « Noël demain » s'affiche la veille de Noël.
+- 🥚 Un nouvel easter egg à trouver.
+""".trim(), LocalDate.of(2026, 12, 24),
+        ),
+        Release(
             "1.7.0", "Réveillon, révisions et jeux", """
 - 🛠️ **Correction** : pendant les vacances, une notification « Congé » restait affichée toute la journée. Les congés et jours fériés ne sont plus pris pour des cours.
 - 🏖️ L'emploi du temps affiche maintenant les **vacances** et jours fériés, avec la date de reprise.
