@@ -1,0 +1,26 @@
+{
+  "name": "ardoise-backend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "API sociale d'Ardoise (amis, CGU, préférences) sur Cloudflare Workers + Turso",
+  "scripts": {
+    "dev": "wrangler dev",
+    "local": "node scripts/dev-server.ts",
+    "deploy": "wrangler deploy",
+    "test": "node --test test/",
+    "migrate": "node scripts/migrate.ts",
+    "publish-legal": "node scripts/publish-legal.ts"
+  },
+  "engines": {
+    "node": ">=22.18"
+  },
+  "dependencies": {
+    "@libsql/client": "^0.18.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261217.1",
+    "typescript": "^7.1.2",
+    "wrangler": "^4.176.0"
+  }
+}

@@ -32,6 +32,29 @@ data class Release(
 object Changelog {
     val entries = listOf(
         Release(
+            "1.7.0", "Réveillon, révisions et jeux", """
+- 🛠️ **Correction** : pendant les vacances, une notification « Congé » restait affichée toute la journée. Les congés et jours fériés ne sont plus pris pour des cours.
+- 🏖️ L'emploi du temps affiche maintenant les **vacances** et jours fériés, avec la date de reprise.
+- 🎁 Le 24 décembre, à l'heure du goûter, garde un œil sur ton écran…
+- ⏱️ **Mode révision** : chrono de concentration (15 à 50 min) avec pauses automatiques, notification sur l'écran verrouillé, statistiques par jour et par matière, et série de jours 🔥.
+- ✅ **Mes tâches** : ajoute tes propres choses à faire dans l'onglet Devoirs (date, matière, importante).
+- 🎮 **Jeux** : *Calcul éclair* (60 s de calcul mental) et *Attrape-flocons*, avec records.
+- ✨ **Mon bilan** : ton année en quelques chiffres, façon story, à partager.
+- 🥚 Deux nouveaux easter eggs à trouver.
+""".trim(), LocalDate.of(2026, 12, 24),
+        ),
+        Release(
+            "1.6.0", "Édition de Noël et amis par code", """
+- 🎄 **Édition de Noël** : couleurs sapin, canneberge et or, guirlande lumineuse, neige, sapin animé et **calendrier de l'Avent** (une case par jour). Réglable dans Personnaliser, avec une nouvelle icône « Noël ».
+- 🎁 De nouvelles surprises de saison sont cachées dans l'application…
+- 👋 **Amis par code** : chacun a un code unique (ex. K7P2-9QXM) à copier ou partager. Demandes d'amis à accepter ou refuser, annulation, suppression à tout moment.
+- 📅 L'emploi du temps partagé se met à jour tout seul pour tes amis, jusqu'à la date que tu choisis.
+- 🔒 **CGU et politique de confidentialité** à accepter, avec historique de tes accords dans Plus › Confidentialité. Suppression de ton compte en ligne en un appui.
+- ☁️ Sauvegarde de tes préférences et clé de récupération pour changer de téléphone.
+- ⌚ Montre : couleurs et compte à rebours de Noël.
+""".trim(), LocalDate.of(2026, 12, 18),
+        ),
+        Release(
             "1.5.0", "Surprises cachées", """
 - **Easter eggs** : Ardoise cache désormais une dizaine de petites surprises… à toi de les trouver ! 🥚
 - Confettis, citations, saisons : certains jours de l'année, l'application se déguise.

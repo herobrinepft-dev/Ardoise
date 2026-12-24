@@ -116,19 +116,28 @@ fun MoreScreen(vm: AppViewModel, nav: Nav) {
             item { SectionTitle("Social et orientation") }
             item {
                 val friends by vm.friends.collectAsStateWithLifecycle()
+                val fui by vm.friendsUi.collectAsStateWithLifecycle()
                 LaunchedEffect(Unit) { vm.reloadFriends() }
                 AppCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
                     ListRow(
                         Icons.Rounded.Groups, "Mes potes",
-                        friends.count { it.isRequest }.let { r -> if (r > 0) "$r demande(s) en attente" else if (friends.isEmpty()) "Partage ton emploi du temps" else "${friends.size} pote(s) · cours et pauses en commun" },
+                        fui.incoming.size.let { r -> if (r > 0) "$r demande(s) d'ami en attente" else if (friends.isEmpty()) "Ajoute tes amis avec leur code" else "${friends.size} pote(s) · cours et pauses en commun" },
                         tint = MaterialTheme.colorScheme.tertiary, onClick = { nav.push("friends") },
                         trailing = {
-                            val r = friends.count { it.isRequest }
+                            val r = fui.incoming.size
                             if (r > 0) Badge { Text("$r") }
                             ChevronRight()
                         },
                     )
                     ListRow(Icons.Rounded.School, "Parcoursup", "Formations, statistiques et analyse de ton dossier", onClick = { nav.push("parcoursup") }, trailing = { ChevronRight() })
+                }
+            }
+            item { SectionTitle("Outils et jeux") }
+            item {
+                AppCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                    ListRow(Icons.Rounded.Timer, "Mode révision", "Chrono de concentration, pauses et statistiques", onClick = { nav.push("focus") }, trailing = { ChevronRight() })
+                    ListRow(Icons.Rounded.SportsEsports, "Jeux", "Calcul éclair et Attrape-flocons", tint = MaterialTheme.colorScheme.tertiary, onClick = { nav.push("games") }, trailing = { ChevronRight() })
+                    ListRow(Icons.Rounded.AutoAwesome, "Mon bilan", "Ton année en quelques chiffres", tint = MaterialTheme.colorScheme.secondary, onClick = { nav.push("recap") }, trailing = { ChevronRight() })
                 }
             }
             item { SectionTitle("Application") }
@@ -139,9 +148,10 @@ fun MoreScreen(vm: AppViewModel, nav: Nav) {
                         Profiles.list(androidx.compose.ui.platform.LocalContext.current).size.let { if (it > 1) "$it comptes enregistrés" else "Ajouter un autre compte École Directe" },
                         onClick = { nav.push("accounts") }, trailing = { ChevronRight() },
                     )
-                    ListRow(Icons.Rounded.Brush, "Personnalisation", "11 palettes, 15 icônes", onClick = { nav.push("personalize") }, trailing = { ChevronRight() })
+                    ListRow(Icons.Rounded.Brush, "Personnalisation", "Palettes, 16 icônes, édition de Noël", onClick = { nav.push("personalize") }, trailing = { ChevronRight() })
                     ListRow(Icons.Rounded.SystemUpdate, "Mises à jour", "Version ${Updates.current} · nouveautés", onClick = { nav.push("updates") }, trailing = { ChevronRight() })
                     ListRow(Icons.Rounded.Settings, "Paramètres", "Thème, notifications, IA", onClick = { nav.push("settings") }, trailing = { ChevronRight() })
+                    ListRow(Icons.Rounded.Shield, "Confidentialité", "CGU, politique de confidentialité, mes données", onClick = { nav.push("privacy") }, trailing = { ChevronRight() })
                     ListRow(Icons.Rounded.Refresh, "Tout actualiser", "Recharger toutes les données", onClick = { vm.refreshAll() })
                     ListRow(
                         Icons.AutoMirrored.Rounded.Logout, "Se déconnecter", "Efface les données de cet appareil",

@@ -82,7 +82,7 @@ private val ArdoiseColors = ColorScheme(
 /** Same 11 seeds as the phone (fr.ardoise.app.data.Palettes). */
 private val WearPalettes = listOf(
     0xFF4F46E5, 0xFF0284C7, 0xFF059669, 0xFFE5484D, 0xFF8B5CF6, 0xFFD97706,
-    0xFFDB2777, 0xFF0D9488, 0xFF3F7D3A, 0xFF1E40AF, 0xFF57534E,
+    0xFFDB2777, 0xFF0D9488, 0xFF3F7D3A, 0xFF1E40AF, 0xFF57534E, 0xFFA21CAF,
 )
 
 private fun paletteScheme(seed: Long): ColorScheme {
@@ -147,9 +147,15 @@ class WearActivity : ComponentActivity() {
         SummaryStore.load(applicationContext)
         setContent {
             val dynamic = remember { runCatching { dynamicColorScheme(this) }.getOrNull() }
-            val palette = SummaryStore.summary.collectAsStateWithLifecycle().value?.palette ?: 0
-            val scheme = remember(palette, dynamic) {
+            val summary = SummaryStore.summary.collectAsStateWithLifecycle().value
+            val palette = summary?.palette ?: 0
+            val festive = summary?.festive == true
+            val scheme = remember(palette, dynamic, festive) {
                 when {
+                    festive -> paletteScheme(0xFF1B6B43).copy(
+                        tertiary = Color(0xFFF59AAE), tertiaryContainer = Color(0xFF7A1530), onTertiaryContainer = Color(0xFFFDE2E7),
+                        secondary = Color(0xFFE7C873), secondaryContainer = Color(0xFF5A4414), onSecondaryContainer = Color(0xFFF8E7B9),
+                    )
                     palette < 0 -> dynamic ?: ArdoiseColors
                     palette == 0 -> ArdoiseColors
                     else -> paletteScheme(WearPalettes.getOrElse(palette) { WearPalettes[0] })
@@ -304,9 +310,24 @@ private fun HomeScreen(s: Summary?, open: (String) -> Unit) {
         item {
             Column(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    if (s != null && s.student.isNotBlank()) "Salut ${s.student} 👋" else "Ardoise",
+                    when {
+                        s == null || s.student.isBlank() -> "Ardoise"
+                        s.festive -> "Joyeuses fêtes ${s.student} 🎄"
+                        else -> "Salut ${s.student} 👋"
+                    },
                     style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 )
+                if (s?.festive == true) {
+                    val today = LocalDate.now()
+                    if (today.monthValue == 12 && today.dayOfMonth <= 25) {
+                        val n = 25 - today.dayOfMonth
+                        Text(
+                            if (n == 0) "Joyeux Noël ! 🎁" else "Noël dans $n jour${if (n > 1) "s" else ""} ✨",
+                            style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.tertiary,
+                        )
+                    }
+                }
                 Text(
                     LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE d MMMM", FR)).cap(),
                     style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,

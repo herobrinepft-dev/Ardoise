@@ -226,6 +226,15 @@ object DemoData {
         for (i in 0..6) {
             val day = from.plusDays(i.toLong())
             val slots = week[day.dayOfWeek.value] ?: continue
+            // Christmas holidays: École Directe sends one all-day "Congé" entry instead of lessons.
+            if (day.monthValue == 12 && day.dayOfMonth >= 19 || day.monthValue == 1 && day.dayOfMonth <= 3) {
+                arr.put(
+                    JSONObject().put("id", "demo-off-${day.format(D)}").put("text", "Congé").put("matiere", "").put("codeMatiere", "")
+                        .put("start_date", day.atTime(0, 0).format(DT)).put("end_date", day.atTime(23, 59).format(DT))
+                        .put("isAnnule", false).put("typeCours", "CONGE"),
+                )
+                continue
+            }
             slots.forEachIndexed { n, sl ->
                 val s = subj(sl.code)
                 val start = day.atTime(sl.hour, 0)

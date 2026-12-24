@@ -88,7 +88,7 @@ object Profiles {
     /** Deletes everything stored for a profile. */
     fun remove(ctx: Context, id: String) {
         val sfx = suffixOf(id)
-        listOf("secure_store", "settings", "avatars").forEach {
+        listOf("secure_store", "settings", "avatars", "social", "legal", "friends", "tasks", "focus").forEach {
             ctx.getSharedPreferences(it + sfx, Context.MODE_PRIVATE).edit().clear().commit()
             if (sfx.isNotEmpty()) ctx.deleteSharedPreferences(it + sfx)
         }

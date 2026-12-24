@@ -19,10 +19,13 @@ android {
         applicationId = "fr.ardoise.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 6
-        versionName = "1.5.0"
+        versionCode = 8
+        versionName = "1.7.0"
         // GitHub repository ("owner/name") whose Releases host the APKs. Can be changed in the app.
         buildConfigField("String", "UPDATE_REPO", "\"${project.findProperty("ardoise.updateRepo") ?: ""}\"")
+        // Public URL of the Ardoise social API (Cloudflare Worker, see /backend). Not a secret:
+        // the Turso database token stays on the server.
+        buildConfigField("String", "SOCIAL_URL", "\"${project.findProperty("ardoise.socialUrl") ?: ""}\"")
     }
 
     signingConfigs {
@@ -74,7 +77,5 @@ dependencies {
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("androidx.work:work-runtime-ktx:2.10.1")
     implementation("com.google.android.gms:play-services-wearable:19.0.0")
-    implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
-    implementation("com.google.zxing:core:3.5.3")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.10.2")
 }

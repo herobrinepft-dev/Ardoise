@@ -23,6 +23,15 @@ object EasterEggs {
         SEASON("🎄", "Esprit de fête", "Ardoise ouverte un jour de fête.", "Certains jours de l'année, Ardoise se déguise."),
         ANSWER("🌌", "La grande question", "Tu as demandé à l'IA la réponse à la grande question.", "La réponse est un nombre bien connu des fans de science-fiction."),
         JOKE("🤡", "Rigolo", "Tu as demandé une blague avec /blague.", "L'assistant connaît une commande secrète pour rire."),
+        FOCUS("🧠", "Concentration maximale", "100 minutes de révision en une journée.", "Le mode révision récompense les plus motivés…"),
+        MATHLETE("🧮", "Calculatrice humaine", "40 points ou plus au Calcul éclair.", "Un des jeux d'Ardoise demande d'avoir la tête bien faite."),
+        // Christmas edition (findable while the festive decorations are on)
+        ADVENT("📅", "Patience", "Tu as ouvert une case du calendrier de l'Avent.", "Pendant les fêtes, une carte de l'accueil cache 24 petites portes."),
+        STAR("⭐", "Bonne étoile", "Tu as allumé l'étoile du sapin.", "Pendant les fêtes, le sapin de l'accueil aime qu'on touche son sommet… trois fois."),
+        SANTA("🛷", "Traîneau en vue", "Le Père Noël a traversé ton écran.", "Pendant les fêtes, la guirlande cache un passage secret. Tapote-la plusieurs fois."),
+        GIFTS("🎁", "Pluie de cadeaux", "Tu as secoué ton téléphone pendant les fêtes.", "Pendant les fêtes, secouer l'accueil ne donne pas que des confettis."),
+        PRESENT("🎁", "Le cadeau", "Tu as ouvert le cadeau du réveillon.", "Le 24 décembre, à l'heure du goûter, quelque chose apparaît…"),
+        TALE("📜", "Conte de Noël", "L'assistant t'a raconté une histoire de Noël.", "L'assistant connaît une commande secrète de saison : /noël."),
     }
 
     private val _found = MutableStateFlow<Set<String>>(emptySet())
@@ -33,6 +42,12 @@ object EasterEggs {
 
     /** Changes every time confetti should rain over the app. */
     val confetti = MutableStateFlow(0L)
+
+    /** Christmas surprises: falling gifts and Santa's sleigh crossing the screen. */
+    val gifts = MutableStateFlow(0L)
+    val sleigh = MutableStateFlow(0L)
+    fun fireGifts() { gifts.value = System.nanoTime() }
+    fun fireSleigh() { sleigh.value = System.nanoTime() }
 
     private var loaded = false
     private fun prefs(ctx: Context) = ctx.applicationContext.getSharedPreferences("global", Context.MODE_PRIVATE)
@@ -131,6 +146,7 @@ object EasterEggs {
     /** Local answers of the assistant for secret prompts (null = send to the AI as usual). */
     fun secretAnswer(ctx: Context, text: String): String? {
         val t = text.trim().lowercase()
+        Festive.secretAnswer(text)?.let { find(ctx, Egg.TALE); return it }
         return when {
             t == "/blague" || t == "/joke" -> {
                 find(ctx, Egg.JOKE)

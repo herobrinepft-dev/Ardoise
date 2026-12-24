@@ -33,6 +33,7 @@ object WearSync {
         o.put("class", student.className)
         o.put("palette", repo.settings.load().let { if (it.dynamicColor) -1 else it.accent })
         o.put("icon", AppIcons.current(repo.context))
+        o.put("festive", Festive.run { refresh(repo.context); active.value })
 
         repo.cached("grades_${student.id}")?.let { GradesData.parse(it) }?.let { data ->
             val period = Averages.currentPeriod(data)

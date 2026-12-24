@@ -352,12 +352,14 @@ data class Lesson(
     val hasHomework: Boolean,
 ) {
     companion object {
+        /** Real lessons only: holidays and all-day entries ("Congé", "Vacances"…) are left out, see [daysOff]. */
         fun parseList(root: JSONObject): List<Lesson> = root.optJSONArray("data").objects().mapNotNull { c ->
             val start = parseDateTime(c.str("start_date")) ?: return@mapNotNull null
             val end = parseDateTime(c.str("end_date")) ?: start.plusHours(1)
+            if (isDayOff(c, start, end)) return@mapNotNull null
             Lesson(
                 id = c.str("id"),
-                subject = c.str("matiere").ifBlank { c.str("text") }.ifBlank { "Cours" },
+                subject = cleanLabel(c.str("matiere")).ifBlank { cleanLabel(c.str("text")) }.ifBlank { "Cours" },
                 subjectCode = c.str("codeMatiere"),
                 teacher = c.str("prof"),
                 room = c.str("salle"),
@@ -371,8 +373,34 @@ data class Lesson(
                 hasHomework = c.bool("devoirAFaire"),
             )
         }.sortedBy { it.start }
+
+        /** Holidays, bank holidays and other all-day entries of a timetable week, one per day. */
+        fun daysOff(root: JSONObject): List<DayOff> = root.optJSONArray("data").objects().flatMap { c ->
+            val start = parseDateTime(c.str("start_date")) ?: return@flatMap emptyList()
+            val end = parseDateTime(c.str("end_date")) ?: start
+            if (!isDayOff(c, start, end)) return@flatMap emptyList()
+            val label = cleanLabel(c.str("text")).ifBlank { cleanLabel(c.str("matiere")) }.ifBlank { "Congé" }
+            val holiday = dayOffWords.any { it in (label + " " + c.str("typeCours")).lowercase() }
+            generateSequence(start.toLocalDate()) { it.plusDays(1) }.takeWhile { !it.isAfter(end.toLocalDate()) }
+                .map { DayOff(it, label.lowercase().replaceFirstChar { ch -> ch.titlecase() }, holiday) }.toList()
+        }.distinctBy { it.date }.sortedBy { it.date }
+
+        private val dayOffWords = listOf("congé", "conge", "vacance", "férié", "ferie", "pont", "fermeture")
+
+        private fun isDayOff(c: JSONObject, start: LocalDateTime, end: LocalDateTime): Boolean {
+            val type = c.str("typeCours").uppercase()
+            if ("CONGE" in type || "VACANCE" in type || "FERIE" in type) return true
+            val label = (c.str("matiere") + " " + c.str("text")).lowercase()
+            if (c.str("codeMatiere").isBlank() && dayOffWords.any { it in label }) return true
+            // A "lesson" of 8 hours or more is an all-day entry (trip, closure…), not a lesson.
+            return java.time.Duration.between(start, end).toHours() >= 8
+        }
+
+        private fun cleanLabel(s: String) = s.trim().trim('"', '\'', '«', '»', ' ').trim()
     }
 }
+
+data class DayOff(val date: LocalDate, val label: String, val holiday: Boolean)
 
 // ---------- Homework ----------
 

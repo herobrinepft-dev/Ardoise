@@ -53,6 +53,8 @@ data class Summary(
     val events: List<WEvent>,
     val palette: Int = 0,
     val icon: Int = 0,
+    /** Christmas edition enabled on the phone. */
+    val festive: Boolean = false,
 ) {
     /** The lesson running now, or the next one. */
     fun nextLesson(now: LocalDateTime = LocalDateTime.now()): WLesson? =
@@ -73,6 +75,7 @@ data class Summary(
                 student = o.optString("student"),
                 palette = o.optInt("palette", 0),
                 icon = o.optInt("icon", 0),
+                festive = o.optBoolean("festive", false),
                 className = o.optString("class"),
                 period = o.optString("period"),
                 general = o.d("general"),
@@ -129,14 +132,14 @@ object SummaryStore {
     /** Mirrors the launcher icon chosen on the phone (activity-aliases IconN). */
     private fun applyIcon(ctx: Context, index: Int) {
         val p = prefs(ctx)
-        if (p.getInt("icon", 0) == index || index !in 0..14) return
+        if (p.getInt("icon", 0) == index || index !in 0..15) return
         val pm = ctx.packageManager
         runCatching {
             pm.setComponentEnabledSetting(
                 ComponentName(ctx.packageName, "fr.ardoise.app.wear.Icon$index"),
                 android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED, android.content.pm.PackageManager.DONT_KILL_APP,
             )
-            (0..14).filter { it != index }.forEach {
+            (0..15).filter { it != index }.forEach {
                 pm.setComponentEnabledSetting(
                     ComponentName(ctx.packageName, "fr.ardoise.app.wear.Icon$it"),
                     if (it == 0) android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED

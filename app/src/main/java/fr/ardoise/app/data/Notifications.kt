@@ -31,6 +31,7 @@ object Notifier {
         TIMETABLE("timetable", "Emploi du temps", "Cours annulés ou modifiés"),
         UPDATES("updates", "Mises à jour", "Nouvelle version d'Ardoise disponible"),
         FRIENDS("friends", "Amis", "Demandes et partages d'emploi du temps"),
+        SURPRISES("surprises", "Surprises", "Petites surprises d'Ardoise (cadeau de Noël…)"),
     }
 
     fun createChannels(context: Context) {
@@ -131,7 +132,10 @@ class CheckWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
             runCatching { if (s.notifSchoolLife) checkSchoolLife(repo, st, who) }
             runCatching { if (s.notifTimetable) checkTimetable(repo, st, who) }
         }
+        runCatching { checkFriends(repo, account) }
+        runCatching { Legal.sync(ctx) }
         runCatching { LiveLesson.update(ctx) }
+        runCatching { Gift.schedule(ctx) }
         // Keep the watch up to date as well.
         val selected = account.students.getOrNull(repo.settings.selectedStudent) ?: account.students.firstOrNull()
         if (selected != null && WearSync.hasWatch(ctx)) WearSync.push(ctx, repo, account, selected)
@@ -139,6 +143,43 @@ class CheckWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
     }
 
     private fun nid(key: String) = key.hashCode()
+
+    /** New friend requests / accepted requests, and daily republication of my shared timetable. */
+    private suspend fun checkFriends(repo: Repository, account: Account) {
+        val ctx = applicationContext
+        if (!Social.configured || !Social.hasAccount(ctx) || !Friends.isSetup(ctx)) return
+        val before = Social.cachedSnapshot(ctx)
+        val snap = Social.fetchFriends(ctx)
+        val prefs = ctx.getSharedPreferences("social" + Profiles.suffix(ctx), Context.MODE_PRIVATE)
+        val notified = prefs.getStringSet("notified_requests", emptySet()).orEmpty()
+        snap.incoming.filter { it.id !in notified }.forEach { r ->
+            Notifier.post(
+                ctx, Notifier.Channel.FRIENDS, nid("friendreq_${r.id}"),
+                "${r.person.name.ifBlank { "Quelqu'un" }} veut devenir ton ami·e",
+                "Accepte sa demande pour voir vos cours en commun et vos créneaux libres.", "friends",
+            )
+        }
+        prefs.edit().putStringSet("notified_requests", snap.incoming.map { it.id }.toSet() + notified.intersect(snap.incoming.map { it.id }.toSet())).apply()
+        if (before != null) {
+            val known = before.friends.map { it.id }.toSet()
+            val wasOutgoing = before.outgoing.map { it.person.id }.toSet()
+            snap.friends.filter { it.id !in known && it.id in wasOutgoing }.forEach { f ->
+                Notifier.post(ctx, Notifier.Channel.FRIENDS, nid("friendok_${f.id}"), "${f.name} a accepté ta demande 🎉", "Vous pouvez maintenant comparer vos emplois du temps.", "friends")
+            }
+        }
+        // Republish my timetable once a day so friends see the coming lessons.
+        val share = Friends.myShare(ctx)
+        val st = account.students.getOrNull(repo.settings.selectedStudent) ?: account.students.firstOrNull() ?: return
+        if (!share.paused && System.currentTimeMillis() - Social.shareUploadedAt(ctx) > 20 * 3600_000L) {
+            val monday = LocalDate.now().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+            (0..share.weeks).forEach { w ->
+                val m = monday.plusWeeks(w.toLong())
+                if (repo.cached("tt_${st.id}_$m") == null) runCatching { repo.timetable(st, m) }
+            }
+            val (payload, expires) = Friends.buildPayload(repo, st, share)
+            Social.uploadShare(ctx, payload, expires)
+        }
+    }
 
     private suspend fun checkGrades(repo: Repository, st: Student, who: String) {
         val old = repo.cached("grades_${st.id}")?.let { GradesData.parse(it) } ?: run { repo.grades(st); return }

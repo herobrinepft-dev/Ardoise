@@ -87,7 +87,8 @@ fun PersonalizeScreen(vm: AppViewModel, nav: Nav) {
                                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp),
                             )
                         }
-                        FlowGrid(Palettes.all.size, columns = 4) { i ->
+                        val giftUnlocked by fr.ardoise.app.data.Gift.unlocked.collectAsStateWithLifecycle()
+                        FlowGrid(if (giftUnlocked || palette == Palettes.all.lastIndex) Palettes.all.size else Palettes.all.size - 1, columns = 4) { i ->
                             val p = Palettes.all[i]
                             val sel = palette == i
                             val scale by animateFloatAsState(if (sel) 1.08f else 1f, label = "s")
@@ -111,6 +112,8 @@ fun PersonalizeScreen(vm: AppViewModel, nav: Nav) {
                         }
                     }
                 }
+                item { SectionTitle("Édition de Noël 🎄") }
+                item { FestiveSettings(vm, nav) }
                 item { SectionTitle("Icône · ${AppIcons.names[icon]}") }
                 item {
                     AppCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
@@ -226,6 +229,51 @@ private fun HomeScreenPreview(icon: Int, palette: Int, modifier: Modifier) {
             Spacer(Modifier.height(20.dp))
             if (bmp != null) Image(bmp, null, Modifier.size(56.dp).clip(CircleShape))
             Text("Ardoise", color = Color.White, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp), textAlign = TextAlign.Center)
+        }
+    }
+}
+
+
+@Composable
+private fun FestiveSettings(vm: AppViewModel, nav: Nav? = null) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    var mode by remember { mutableStateOf(fr.ardoise.app.data.Festive.mode(ctx)) }
+    val colors by fr.ardoise.app.data.Festive.colors.collectAsStateWithLifecycle()
+    val active by fr.ardoise.app.data.Festive.active.collectAsStateWithLifecycle()
+    AppCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+        Column(Modifier.padding(16.dp)) {
+            Text(
+                "Guirlande, neige, sapin, calendrier de l'Avent et quelques surprises cachées.",
+                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(10.dp))
+            val modes = fr.ardoise.app.data.Festive.Mode.entries
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                modes.forEachIndexed { i, m ->
+                    SegmentedButton(
+                        selected = mode == m, onClick = { mode = m; vm.setFestiveMode(m) },
+                        shape = SegmentedButtonDefaults.itemShape(i, modes.size),
+                    ) { Text(m.label, maxLines = 1) }
+                }
+            }
+            Text(mode.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp))
+            Spacer(Modifier.height(8.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Couleurs de Noël", style = MaterialTheme.typography.bodyLarge)
+                    Text("Vert sapin, rouge canneberge et or, à la place de ta palette", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Switch(checked = colors, enabled = mode != fr.ardoise.app.data.Festive.Mode.OFF, onCheckedChange = { vm.setFestiveColors(it) })
+            }
+            if (!active && mode == fr.ardoise.app.data.Festive.Mode.AUTO) Text(
+                "Les décorations apparaîtront le 1er décembre.",
+                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 6.dp),
+            )
+            val giftUnlocked by fr.ardoise.app.data.Gift.unlocked.collectAsStateWithLifecycle()
+            if (giftUnlocked && nav != null) {
+                Spacer(Modifier.height(12.dp))
+                FilledTonalButton(onClick = { nav.push("snowglobe") }, modifier = Modifier.fillMaxWidth()) { Text("🔮  Ma boule à neige") }
+            }
         }
     }
 }

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- Fir tree -->
+    <path android:fillColor="#F8FAFC" android:pathData="M54,33 L69,51 L39,51 Z" />
+    <path android:fillColor="#F8FAFC" android:pathData="M54,42 L74,63 L34,63 Z" />
+    <path android:fillColor="#F8FAFC" android:pathData="M54,53 L79,76 L29,76 Z" />
+    <path android:fillColor="#E2E8F0" android:pathData="M50,76 h8 v8 h-8 Z" />
+    <!-- Star -->
+    <path android:fillColor="#E7B84B" android:pathData="M54,22 L56.4,27.6 L62.5,28.1 L57.9,32.1 L59.3,38 L54,34.9 L48.7,38 L50.1,32.1 L45.5,28.1 L51.6,27.6 Z" />
+    <!-- Ornaments -->
+    <path android:fillColor="#B91C3C" android:pathData="M47,48 m-2.2,0 a2.2,2.2 0 1,0 4.4,0 a2.2,2.2 0 1,0 -4.4,0" />
+    <path android:fillColor="#E7B84B" android:pathData="M60,59 m-2.2,0 a2.2,2.2 0 1,0 4.4,0 a2.2,2.2 0 1,0 -4.4,0" />
+    <path android:fillColor="#B91C3C" android:pathData="M44,71 m-2.4,0 a2.4,2.4 0 1,0 4.8,0 a2.4,2.4 0 1,0 -4.8,0" />
+    <path android:fillColor="#B91C3C" android:pathData="M65,72 m-2.4,0 a2.4,2.4 0 1,0 4.8,0 a2.4,2.4 0 1,0 -4.8,0" />
+    <path android:fillColor="#E7B84B" android:pathData="M54,67 m-2,0 a2,2 0 1,0 4,0 a2,2 0 1,0 -4,0" />
+</vector>

@@ -1,5 +1,6 @@
 package fr.ardoise.app.ui.screens
 
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -19,6 +20,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
@@ -45,14 +48,18 @@ fun AgendaScreen(vm: AppViewModel) {
     var mondayEpoch by rememberSaveable { mutableLongStateOf(startMonday.toEpochDay()) }
     val monday = LocalDate.ofEpochDay(mondayEpoch)
     val weeks by vm.weeks.collectAsStateWithLifecycle()
+    val daysOff by vm.daysOff.collectAsStateWithLifecycle()
     val week: Load<List<Lesson>> = weeks[monday] ?: Load(loading = true)
     val now = rememberNow()
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(monday) { vm.loadWeek(monday) }
+    // Holidays running into next week: load it too, to tell when lessons start again.
+    val friday = monday.plusDays(4)
+    LaunchedEffect(monday, daysOff[friday] != null) { if (daysOff[friday] != null) vm.loadWeek(monday.plusWeeks(1)) }
     val allFriends by vm.friends.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { vm.reloadFriends() }
-    val friends = remember(allFriends) { allFriends.filter { !it.isRequest && !it.expired && !it.hidden } }
+    val friends = remember(allFriends) { allFriends.filter { !it.expired && !it.hidden } }
 
     val lessons = week.data.orEmpty()
     val hasSaturday = lessons.any { it.start.dayOfWeek == DayOfWeek.SATURDAY }
@@ -128,11 +135,49 @@ fun AgendaScreen(vm: AppViewModel) {
                 val dayLessons = lessons.filter { it.start.toLocalDate() == day }
                 when {
                     week.data == null && week.loading -> Column(Modifier.padding(top = 8.dp)) { SkeletonList(5, 72.dp) }
+                    dayLessons.isEmpty() && daysOff[day] != null -> DayOffState(daysOff.getValue(day), daysOff, day)
                     dayLessons.isEmpty() -> EmptyState(
                         Icons.Rounded.WbSunny, "Aucun cours", day.long(),
                     )
                     else -> DayTimeline(dayLessons, now, friends)
                 }
+            }
+        }
+    }
+}
+
+/** A holiday / day off: a calm, friendly card instead of an empty timetable. */
+@Composable
+private fun DayOffState(off: fr.ardoise.app.data.DayOff, all: Map<LocalDate, fr.ardoise.app.data.DayOff>, day: LocalDate) {
+    // End of the run of consecutive days off containing this day (within the loaded weeks).
+    var last = day
+    for (i in 1..30L) {
+        val d = day.plusDays(i)
+        if (all[d] != null) last = d else if (d.dayOfWeek.value < 6) break
+    }
+    val festive = day.monthValue == 12 && day.dayOfMonth in 20..31 || day.monthValue == 1 && day.dayOfMonth <= 6
+    Column(
+        Modifier.fillMaxSize().padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        val pulse = androidx.compose.animation.core.rememberInfiniteTransition(label = "off")
+        val s by pulse.animateFloat(0.94f, 1.06f, androidx.compose.animation.core.infiniteRepeatable(
+            androidx.compose.animation.core.tween(1800), androidx.compose.animation.core.RepeatMode.Reverse), label = "s")
+        Text(if (festive) "🎄" else if (off.holiday) "🏖️" else "📅", fontSize = 64.sp, modifier = Modifier.graphicsLayer { scaleX = s; scaleY = s })
+        Spacer(Modifier.height(16.dp))
+        Text(off.label, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        Text(day.long(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (off.holiday) {
+            Spacer(Modifier.height(16.dp))
+            Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.secondaryContainer) {
+                Text(
+                    if (last > day) "Pas de cours jusqu'au ${last.format(DateTimeFormatter.ofPattern("EEEE d MMMM", FR))} inclus"
+                    else "Profite bien de ta journée !",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                )
             }
         }
     }

@@ -303,6 +303,7 @@ object LiveLesson {
 class LiveLessonReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         LiveLesson.update(context)
+        if (intent.action != LiveLesson.ACTION_TICK) runCatching { Gift.schedule(context) }
     }
 }
 

@@ -20,8 +20,8 @@ android {
         applicationId = "fr.ardoise.app"
         minSdk = 30
         targetSdk = 35
-        versionCode = 200004
-        versionName = "1.3.0-wear"
+        versionCode = 200006
+        versionName = "1.7.0-wear"
     }
 
     signingConfigs {

@@ -1,0 +1,3 @@
+# Copie ce fichier en .dev.vars pour `npm run dev` (jamais commité).
+TURSO_DATABASE_URL=libsql://ardoise-xxxx.turso.io
+TURSO_AUTH_TOKEN=

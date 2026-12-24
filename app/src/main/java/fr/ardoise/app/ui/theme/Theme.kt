@@ -5,6 +5,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -92,6 +93,23 @@ fun schemeFrom(seed: Color, dark: Boolean): ColorScheme {
         error = Color(0xFFF87171),
         errorContainer = Color(0xFF5C1A1A),
         onErrorContainer = Color(0xFFFEE2E2),
+    )
+}
+
+/** Christmas palette: pine green, with cranberry and gold accents. */
+fun festiveScheme(dark: Boolean): ColorScheme {
+    val base = schemeFrom(Color(0xFF1B6B43), dark)
+    return if (!dark) base.copy(
+        primary = Color(0xFF1B6B43), surfaceTint = Color(0xFF1B6B43),
+        secondary = Color(0xFF8A6A1F), onSecondary = Color.White,
+        secondaryContainer = Color(0xFFF8E7B9), onSecondaryContainer = Color(0xFF3B2A05),
+        tertiary = Color(0xFFB91C3C), onTertiary = Color.White,
+        tertiaryContainer = Color(0xFFFDE2E7), onTertiaryContainer = Color(0xFF5C0A1C),
+    ) else base.copy(
+        secondary = Color(0xFFE7C873), onSecondary = Color(0xFF3B2A05),
+        secondaryContainer = Color(0xFF5A4414), onSecondaryContainer = Color(0xFFF8E7B9),
+        tertiary = Color(0xFFF59AAE), onTertiary = Color(0xFF5C0A1C),
+        tertiaryContainer = Color(0xFF7A1530), onTertiaryContainer = Color(0xFFFDE2E7),
     )
 }
 
@@ -188,9 +206,13 @@ fun ArdoiseTheme(settings: AppSettings, content: @Composable () -> Unit) {
         ThemeMode.DARK -> true
     }
     val ctx = LocalContext.current
+    androidx.compose.runtime.LaunchedEffect(Unit) { fr.ardoise.app.data.Festive.refresh(ctx) }
+    val festive by fr.ardoise.app.data.Festive.active.collectAsState()
+    val festiveColors by fr.ardoise.app.data.Festive.colors.collectAsState()
     val scheme = if (settings.dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         if (dark) dynamicDarkColorScheme(ctx) else dynamicLightColorScheme(ctx)
-    } else schemeFrom(Accents[settings.accent.coerceIn(0, Accents.lastIndex)].seed, dark)
+    } else if (festive && festiveColors) festiveScheme(dark)
+    else schemeFrom(Accents[settings.accent.coerceIn(0, Accents.lastIndex)].seed, dark)
 
     val gradeColors = if (dark) GradeColors(Color(0xFF4ADE80), Color(0xFF38BDF8), Color(0xFFFBBF24), Color(0xFFF87171))
     else GradeColors(Color(0xFF16A34A), Color(0xFF0284C7), Color(0xFFD97706), Color(0xFFDC2626))

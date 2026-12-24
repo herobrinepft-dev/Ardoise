@@ -20,17 +20,19 @@ object Palettes {
         Palette("Forêt", 0xFF3F7D3A),
         Palette("Nuit", 0xFF1E40AF),
         Palette("Graphite", 0xFF57534E),
+        // Unlocked by the Christmas Eve gift (see Gift): hidden until then.
+        Palette("Aurore", 0xFFA21CAF),
     )
 }
 
 /**
- * 15 launcher icons, implemented as activity-aliases (fr.ardoise.app.IconN): only one is
+ * 16 launcher icons, implemented as activity-aliases (fr.ardoise.app.IconN): only one is
  * enabled at a time. The choice is per device (not per profile).
  */
 object AppIcons {
     val names = listOf(
         "Classique", "Océan", "Émeraude", "Corail", "Améthyste", "Ambre", "Nuit", "Neige",
-        "Tableau", "Arc-en-ciel", "Crayon", "Livre", "Diplôme", "Étoile", "Éclair",
+        "Tableau", "Arc-en-ciel", "Crayon", "Livre", "Diplôme", "Étoile", "Éclair", "Noël",
     )
 
     fun mipmap(context: Context, i: Int): Int =

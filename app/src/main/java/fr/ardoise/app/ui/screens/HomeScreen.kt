@@ -28,6 +28,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.animation.core.*
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -62,6 +64,7 @@ fun HomeScreen(vm: AppViewModel, nav: Nav) {
     val student = account.students.getOrNull(idx)
     val grades by vm.grades.collectAsStateWithLifecycle()
     val weeks by vm.weeks.collectAsStateWithLifecycle()
+    val daysOff by vm.daysOff.collectAsStateWithLifecycle()
     val homework by vm.homework.collectAsStateWithLifecycle()
     val feed by vm.feed.collectAsStateWithLifecycle()
     val messages by vm.messages.collectAsStateWithLifecycle()
@@ -71,7 +74,7 @@ fun HomeScreen(vm: AppViewModel, nav: Nav) {
 
     val lessons = remember(weeks, today) {
         val m = mondayOf(today)
-        (weeks[m]?.data.orEmpty() + weeks[m.plusWeeks(1)]?.data.orEmpty()).filter { !it.cancelled }
+        weeks.filterKeys { !it.isBefore(m) }.toSortedMap().values.flatMap { it.data.orEmpty() }.filter { !it.cancelled }
     }
     val current = lessons.firstOrNull { !now.isBefore(it.start) && now.isBefore(it.end) }
     val next = lessons.firstOrNull { it.start.isAfter(now) }
@@ -87,7 +90,14 @@ fun HomeScreen(vm: AppViewModel, nav: Nav) {
 
     val ctx = LocalContext.current
     var quote by remember { mutableStateOf<String?>(null) }
-    ShakeDetector { if (!EasterEggs.find(ctx, EasterEggs.Egg.SHAKE)) EasterEggs.fireConfetti() }
+    val festive by fr.ardoise.app.data.Festive.active.collectAsStateWithLifecycle()
+    ShakeDetector {
+        if (festive) {
+            // Christmas edition: gifts instead of confetti.
+            EasterEggs.fireGifts()
+            EasterEggs.find(ctx, EasterEggs.Egg.GIFTS, celebrate = false)
+        } else if (!EasterEggs.find(ctx, EasterEggs.Egg.SHAKE)) EasterEggs.fireConfetti()
+    }
     quote?.let { q ->
         AlertDialog(
             onDismissRequest = { quote = null },
@@ -99,14 +109,18 @@ fun HomeScreen(vm: AppViewModel, nav: Nav) {
     }
 
     PullToRefreshBox(isRefreshing = refreshing, onRefresh = { vm.refreshAll() }, modifier = Modifier.fillMaxSize()) {
-        if (EasterEggs.snowing(now)) SnowOverlay(
+        if (festive) SnowOverlay(
             color = if (fr.ardoise.app.ui.theme.LocalIsDark.current) androidx.compose.ui.graphics.Color.White.copy(alpha = 0.5f)
             else androidx.compose.ui.graphics.Color(0xFF94A3B8).copy(alpha = 0.45f),
         )
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+            if (festive) item(key = "garland") {
+                fr.ardoise.app.ui.components.ChristmasGarland(Modifier.statusBarsPadding().padding(horizontal = 6.dp, vertical = 2.dp))
+            }
             item {
                 Row(
-                    Modifier.fillMaxWidth().statusBarsPadding().padding(start = 20.dp, end = 16.dp, top = 16.dp, bottom = 8.dp),
+                    Modifier.fillMaxWidth().then(if (festive) Modifier else Modifier.statusBarsPadding())
+                        .padding(start = 20.dp, end = 16.dp, top = if (festive) 4.dp else 16.dp, bottom = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(Modifier.weight(1f)) {
@@ -175,7 +189,17 @@ fun HomeScreen(vm: AppViewModel, nav: Nav) {
                 StatusBanner(null, offline, grades.updated) { vm.refreshAll() }
             }
 
-            item { NextLessonCard(current, next, now, onClick = { nav.openTab(Tab.AGENDA) }) }
+            val off = daysOff[today]
+            if (off != null && current == null) item {
+                HolidayCard(off, next, today, onClick = { nav.openTab(Tab.AGENDA) })
+            } else item { NextLessonCard(current, next, now, onClick = { nav.openTab(Tab.AGENDA) }) }
+
+            if (festive) item(key = "xmas") {
+                fr.ardoise.app.ui.components.ChristmasCard(
+                    onAdvent = { nav.push("advent") },
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                )
+            }
 
             item {
                 val data = grades.data
@@ -203,6 +227,17 @@ fun HomeScreen(vm: AppViewModel, nav: Nav) {
                         if (messages.data == null) "—" else unread.toString(),
                         MaterialTheme.colorScheme.secondary,
                     ) { nav.push("messages") }
+                }
+            }
+
+            item {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    ShortcutChip(Modifier.weight(1f), "⏱️", "Réviser") { nav.push("focus") }
+                    ShortcutChip(Modifier.weight(1f), "🎮", "Jeux") { nav.push("games") }
+                    ShortcutChip(Modifier.weight(1f), "✨", "Bilan") { nav.push("recap") }
                 }
             }
 
@@ -312,6 +347,57 @@ private fun TimelineItem.typeIcon(): Int = when {
     type.contains("Messag", true) -> 3
     type.contains("Document", true) -> 4
     else -> 0
+}
+
+@Composable
+private fun ShortcutChip(modifier: Modifier, emoji: String, label: String, onClick: () -> Unit) {
+    AppCard(modifier, onClick = onClick) {
+        Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+            Text(emoji, fontSize = 18.sp)
+            Spacer(Modifier.width(6.dp))
+            Text(label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+        }
+    }
+}
+
+/** During holidays: when lessons start again, instead of a far-away "next lesson". */
+@Composable
+private fun HolidayCard(off: fr.ardoise.app.data.DayOff, next: Lesson?, today: java.time.LocalDate, onClick: () -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    val back = next?.start?.toLocalDate()
+    val days = back?.let { java.time.temporal.ChronoUnit.DAYS.between(today, it) }
+    val wave by rememberInfiniteTransition(label = "sun").animateFloat(
+        -6f, 6f, infiniteRepeatable(tween(1800, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "r",
+    )
+    Box(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
+            .clip(RoundedCornerShape(28.dp))
+            .background(Brush.linearGradient(listOf(cs.primary, cs.tertiary)))
+            .glassSheen(fr.ardoise.app.ui.theme.LocalGlass.current)
+            .clickable(onClick = onClick)
+            .padding(20.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(if (off.holiday) "${off.label} · pas de cours aujourd'hui" else off.label, color = cs.onPrimary.copy(alpha = 0.85f), style = MaterialTheme.typography.labelLarge)
+                Spacer(Modifier.height(6.dp))
+                Text(if (off.holiday) "Bonnes vacances !" else "Journée spéciale", color = cs.onPrimary, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    when {
+                        back == null -> "Repose-toi bien, tu l'as mérité."
+                        days == 1L -> "Reprise demain à ${next.start.hm()} avec ${next.subject.lowercase().cap()}"
+                        else -> "Reprise ${back.long().lowercase()} · dans $days jours"
+                    },
+                    color = cs.onPrimary.copy(alpha = 0.9f), style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+            Text(
+                if (today.monthValue == 12 && today.dayOfMonth >= 20 || today.monthValue == 1 && today.dayOfMonth <= 6) "🎄" else "🏖️",
+                fontSize = 44.sp, modifier = Modifier.graphicsLayer { rotationZ = wave },
+            )
+        }
+    }
 }
 
 @Composable

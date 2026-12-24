@@ -71,6 +71,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     val grades = MutableStateFlow(Load<GradesData>())
     val weeks = MutableStateFlow<Map<LocalDate, Load<List<Lesson>>>>(emptyMap())
+    /** Holidays and all-day entries of the loaded weeks, by day. */
+    val daysOff = MutableStateFlow<Map<LocalDate, fr.ardoise.app.data.DayOff>>(emptyMap())
     val homework = MutableStateFlow(Load<List<Homework>>())
     val schoolLife = MutableStateFlow(Load<SchoolLife>())
     val messages = MutableStateFlow(Load<List<MessageItem>>())
@@ -97,6 +99,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 loadAvatars(outcome.account)
                 Profiles.onLoggedIn(getApplication(), outcome.account)
                 reloadFriends()
+                checkLegal()
+                Festive.refresh(getApplication())
                 _session.value = Session.Ready(outcome.account, outcome.offline)
                 Notifier.createChannels(getApplication())
                 Notifier.schedule(getApplication(), _settings.value)
@@ -104,6 +108,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 _loginUi.value = LoginUi()
                 if (outcome.offline) _snack.value = "Mode hors ligne : affichage des dernières données enregistrées."
                 refreshAll()
+                refreshLegal()
             }
         }
     }
@@ -176,24 +181,122 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         _session.value = Session.LoggedOut
     }
 
-    // ---------- Friends (shared timetables) ----------
+    // ---------- Friends (codes + Ardoise server) ----------
+
+    data class FriendsUi(
+        val loading: Boolean = false,
+        val busy: Boolean = false,
+        val error: String? = null,
+        val profile: Social.Profile? = null,
+        val incoming: List<Social.Request> = emptyList(),
+        val outgoing: List<Social.Request> = emptyList(),
+        val fetchedAt: Long = 0,
+        val shareUploadedAt: Long = 0,
+        /** Friends turned on (display name chosen): only then is the timetable published. */
+        val setup: Boolean = false,
+    )
 
     val friends = MutableStateFlow<List<Friends.Friend>>(emptyList())
-    /** A code received through a link, waiting for the session to be ready. */
+    val friendsUi = MutableStateFlow(FriendsUi())
+    /** A code received through an ardoise://ami/ link, waiting for the friends page. */
     val pendingFriendCode = MutableStateFlow<String?>(null)
-    val friendImport = MutableStateFlow<Friends.ImportResult?>(null)
 
-    fun reloadFriends() { friends.value = Friends.list(getApplication()) }
+    private fun socialError(e: Throwable): String = when (e) {
+        is SocialException -> e.message ?: "Erreur du serveur Ardoise."
+        is IOException -> "Serveur Ardoise injoignable. Vérifie ta connexion Internet."
+        else -> e.message ?: "Erreur inattendue"
+    }
 
-    fun importFriend(text: String) {
-        val code = Friends.extractCode(text)
-        if (code == null) {
-            friendImport.value = Friends.ImportResult.Refused("Aucun code Ardoise trouvé. Il commence par « ARD1: » ou « ardoise://ami/ ».")
-            return
+    private fun applySnapshot(snap: Social.Snapshot?) {
+        val app = getApplication<Application>()
+        friends.value = snap?.friends.orEmpty()
+        friendsUi.update {
+            it.copy(
+                profile = Social.profile(app), incoming = snap?.incoming.orEmpty(), outgoing = snap?.outgoing.orEmpty(),
+                fetchedAt = snap?.fetchedAt ?: 0, shareUploadedAt = Social.shareUploadedAt(app),
+                setup = Friends.isSetup(app) && Social.hasAccount(app),
+            )
         }
-        friendImport.value = Friends.import(getApplication(), code, student)
-        reloadFriends()
-        syncWatchSoon()
+    }
+
+    /** Shows the last known list immediately (offline friendly). */
+    fun reloadFriends() = applySnapshot(Social.cachedSnapshot(getApplication()))
+
+    /** Demo mode has no online account (debug builds allow it, to test against a local server). */
+    val socialBlockedByDemo: Boolean get() = repo.isDemo && !fr.ardoise.app.BuildConfig.DEBUG
+    val socialAvailable: Boolean get() = Social.configured && !socialBlockedByDemo
+
+    /** Downloads friends and requests; also republishes my timetable when it is stale. */
+    fun refreshFriends(quiet: Boolean = false) {
+        val app = getApplication<Application>()
+        if (!socialAvailable || !Social.hasAccount(app)) { reloadFriends(); return }
+        if (jobs["friends"]?.isActive == true) return
+        if (!quiet) friendsUi.update { it.copy(loading = true, error = null) }
+        jobs["friends"] = viewModelScope.launch {
+            try {
+                applySnapshot(Social.fetchFriends(app))
+                friendsUi.update { it.copy(loading = false, error = null) }
+                syncWatchSoon()
+                publishShare(force = false)
+            } catch (e: Exception) {
+                reloadFriends()
+                friendsUi.update { it.copy(loading = false, error = if (quiet) it.error else socialError(e)) }
+            }
+        }
+    }
+
+    private fun socialAction(success: String? = null, block: suspend () -> Unit) {
+        friendsUi.update { it.copy(busy = true, error = null) }
+        viewModelScope.launch {
+            try {
+                block()
+                success?.let { _snack.value = it }
+                friendsUi.update { it.copy(busy = false) }
+            } catch (e: Exception) {
+                friendsUi.update { it.copy(busy = false) }
+                _snack.value = socialError(e)
+            }
+            refreshFriends(quiet = true)
+        }
+    }
+
+    /** First use: creates the anonymous account with the chosen display name. */
+    fun setupSocial(name: String, shareClass: Boolean) = socialAction("Ton code d'ami est prêt !") {
+        val app = getApplication<Application>()
+        Social.ensureAccount(app)
+        Social.updateProfile(app, name = name.trim(), className = if (shareClass) student?.className.orEmpty() else "", color = (0..7).random())
+        Friends.setSetup(app, true)
+        runCatching { Legal.sync(app) }
+        pushPrefs()
+        publishShare(force = true)
+    }
+
+    fun renameSocial(name: String, shareClass: Boolean) = socialAction("Profil mis à jour") {
+        Social.updateProfile(getApplication(), name = name.trim(), className = if (shareClass) student?.className.orEmpty() else "")
+    }
+
+    fun regenerateCode() = socialAction("Nouveau code créé : l'ancien ne fonctionne plus") { Social.newCode(getApplication()) }
+
+    fun addFriend(text: String) {
+        val code = Friends.extractCode(text)
+        if (code == null) { _snack.value = "Un code Ardoise contient 8 caractères, par exemple K7P2-9QXM."; return }
+        socialAction {
+            val (status, p) = Social.sendRequest(getApplication(), code)
+            val who = p?.name?.ifBlank { null } ?: "Ton ami·e"
+            _snack.value = if (status == "accepted") "🎉 $who et toi êtes maintenant amis !" else "Demande envoyée à $who"
+            if (status == "accepted") publishShare(force = true)
+        }
+    }
+
+    fun acceptRequest(r: Social.Request) = socialAction("🎉 ${r.person.name.ifBlank { "Ton ami·e" }} fait maintenant partie de tes amis") {
+        Social.accept(getApplication(), r.id); publishShare(force = true)
+    }
+    fun declineRequest(r: Social.Request) = socialAction("Demande refusée") { Social.decline(getApplication(), r.id) }
+    fun cancelRequest(r: Social.Request) = socialAction("Demande annulée") { Social.cancel(getApplication(), r.id) }
+    fun removeFriend(id: String) = socialAction("Ami·e retiré·e") { Social.remove(getApplication(), id); syncWatchSoon() }
+
+    fun setFriendHidden(id: String, hidden: Boolean) {
+        Friends.setHidden(getApplication(), id, hidden); reloadFriends(); syncWatchSoon()
     }
 
     fun handleLink(uri: Uri?) {
@@ -201,12 +304,23 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         Friends.extractCode(s)?.let { pendingFriendCode.value = it }
     }
 
-    fun myShare() = Friends.myShare(getApplication(), student?.firstName?.lowercase()?.replaceFirstChar(Char::titlecase) ?: "")
-    fun saveShare(s: Friends.MyShare) = Friends.saveShare(getApplication(), s)
+    fun myShare() = Friends.myShare(getApplication())
 
-    /** Makes sure the coming weeks are cached before building a share code. */
-    suspend fun buildFriendCode(share: Friends.MyShare, request: Boolean): String? {
-        val st = student ?: return null
+    fun saveShare(s: Friends.MyShare) {
+        val old = myShare()
+        Friends.saveShare(getApplication(), s)
+        if (old != s) socialAction(if (s.paused && !old.paused) "Partage en pause : tes amis ne voient plus ton emploi du temps" else null) {
+            publishShare(force = true)
+        }
+    }
+
+    /** Uploads my timetable (or removes it when paused). Skipped when nothing changed recently. */
+    private suspend fun publishShare(force: Boolean) {
+        val app = getApplication<Application>()
+        if (!socialAvailable || !Social.hasAccount(app) || !Friends.isSetup(app)) return
+        val share = myShare()
+        if (share.paused) { if (Social.shareHash(app) != null || force) Social.stopShare(app); return }
+        val st = student ?: return
         val today = LocalDate.now()
         withContext(Dispatchers.IO) {
             (0..share.weeks).forEach { w ->
@@ -214,13 +328,88 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 if (repo.cached("tt_${st.id}_$m") == null) runCatching { repo.timetable(st, m) }
             }
         }
-        return Friends.buildCode(getApplication(), repo, st, share, request)
+        val (payload, expires) = Friends.buildPayload(repo, st, share)
+        val fresh = System.currentTimeMillis() - Social.shareUploadedAt(app) < 12 * 3600_000L
+        if (!force && fresh && Social.shareHash(app) == payload.hashCode().toString()) return
+        Social.uploadShare(app, payload, expires)
+        friendsUi.update { it.copy(shareUploadedAt = Social.shareUploadedAt(app)) }
     }
 
-    fun acceptFriend(id: String) { Friends.accept(getApplication(), id); reloadFriends(); syncWatchSoon() }
-    fun removeFriend(id: String) { Friends.remove(getApplication(), id); reloadFriends(); syncWatchSoon() }
-    fun setFriendHidden(id: String, hidden: Boolean) { Friends.update(getApplication(), id) { it.copy(hidden = hidden) }; reloadFriends(); syncWatchSoon() }
-    fun markSharedBack(id: String) { Friends.update(getApplication(), id) { it.copy(sharedBack = true) }; reloadFriends() }
+    // ---------- Terms of use & privacy ----------
+
+    val legalPending = MutableStateFlow<List<Legal.Doc>>(emptyList())
+
+    fun checkLegal() { legalPending.value = Legal.pending(getApplication()) }
+
+    /** Gets the latest published versions, then records pending acceptances on the server. */
+    fun refreshLegal() {
+        val app = getApplication<Application>()
+        viewModelScope.launch {
+            runCatching { Legal.refresh(app) }
+            checkLegal()
+            if (!socialBlockedByDemo) runCatching { Social.retrying { Legal.sync(app) } }
+        }
+    }
+
+    fun acceptLegal(docs: List<Legal.Doc>) {
+        val app = getApplication<Application>()
+        Legal.accept(app, docs)
+        checkLegal()
+        if (socialAvailable) viewModelScope.launch {
+            // Creates the anonymous account so the acceptance (version + date) is kept on the server.
+            runCatching { Social.retrying { Legal.sync(app) } }
+                .onFailure { android.util.Log.w("Ardoise", "consent sync deferred: ${it.javaClass.simpleName}") }
+            if (Social.hasAccount(app)) { pushPrefs(); refreshFriends(quiet = true) }
+        }
+    }
+
+    /** Declining the documents: back to the login screen. */
+    fun declineLegal() = logout()
+
+    suspend fun consentHistory(): List<Legal.Acceptance> {
+        val app = getApplication<Application>()
+        return if (socialAvailable && Social.hasAccount(app)) runCatching { Social.consentHistory(app) }.getOrElse { Legal.history(app) }
+        else Legal.history(app)
+    }
+
+    /** Right to erasure for the server account (friends, shares, preferences, consents). */
+    fun deleteSocialAccount(onDone: () -> Unit) = socialAction("Compte Ardoise en ligne supprimé") {
+        val app = getApplication<Application>()
+        Social.deleteAccount(app)
+        Friends.setSetup(app, false)
+        applySnapshot(null)
+        onDone()
+    }
+
+    fun recoveryKey(): String? = Social.recoveryKey(getApplication())
+
+    fun restoreSocial(key: String, onDone: () -> Unit) = socialAction("Compte Ardoise restauré") {
+        val app = getApplication<Application>()
+        Social.restore(app, key)
+        if (Social.profile(app)?.displayName?.isNotBlank() == true) Friends.setSetup(app, true)
+        _settings.value = repo.settings.load()
+        onDone()
+    }
+
+    // ---------- Christmas ----------
+
+    fun setFestiveMode(m: Festive.Mode) { Festive.setMode(getApplication(), m); pushPrefsSoon(); syncWatchSoon() }
+    fun setFestiveColors(on: Boolean) { Festive.setColors(getApplication(), on); pushPrefsSoon() }
+
+    // ---------- Preferences saved on the server ----------
+
+    private var prefsJob: Job? = null
+
+    private suspend fun pushPrefs() {
+        val app = getApplication<Application>()
+        if (!socialAvailable || !Social.hasAccount(app)) return
+        runCatching { Social.pushPrefs(app, Social.prefsJson(_settings.value, Festive.mode(app).name, AppIcons.current(app))) }
+    }
+
+    private fun pushPrefsSoon() {
+        prefsJob?.cancel()
+        prefsJob = viewModelScope.launch { kotlinx.coroutines.delay(3000); pushPrefs() }
+    }
 
     // ---------- Parcoursup ----------
 
@@ -423,7 +612,7 @@ Donne :
     }
 
     private fun clearData() {
-        grades.value = Load(); weeks.value = emptyMap(); homework.value = Load()
+        grades.value = Load(); weeks.value = emptyMap(); daysOff.value = emptyMap(); homework.value = Load()
         schoolLife.value = Load(); messages.value = Load(); feed.value = Load()
         messageContent.value = emptyMap(); simulated.value = emptyList()
     }
@@ -443,6 +632,7 @@ Donne :
         val s = transform(old)
         _settings.value = s
         repo.settings.save(s)
+        pushPrefsSoon()
         if (old.notifEnabled != s.notifEnabled || old.notifInterval != s.notifInterval) {
             Notifier.schedule(getApplication(), s)
         }
@@ -453,6 +643,7 @@ Donne :
     fun applyPersonalization(palette: Int, icon: Int) {
         updateSettings { it.copy(accent = palette, dynamicColor = false) }
         if (icon != AppIcons.current(getApplication())) AppIcons.apply(getApplication(), icon)
+        pushPrefsSoon()
         _snack.value = "Personnalisation appliquée"
         syncWatchSoon()
     }
@@ -729,6 +920,12 @@ Donne :
             try {
                 val r = repo.timetable(st, monday)
                 weeks.update { it + (monday to Load(r.data, offline = r.fromCache, updated = r.time)) }
+                repo.cached("tt_${st.id}_$monday")?.let { raw ->
+                    val off = Lesson.daysOff(raw)
+                    daysOff.update { m -> m.filterKeys { it < monday || it > monday.plusDays(6) } + off.associateBy { it.date } }
+                    // Holidays going on next week: fetch it too, to know when lessons start again.
+                    if (off.any { it.date == monday.plusDays(4) } && monday < mondayOf(LocalDate.now()).plusWeeks(3)) loadWeek(monday.plusWeeks(1))
+                }
                 syncWatchSoon()
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
@@ -745,6 +942,7 @@ Donne :
         if (today.dayOfWeek >= DayOfWeek.SATURDAY) loadWeek(mondayOf(today).plusWeeks(1), true)
         loadSchoolLife(true); loadMessages(true)
         student?.photo?.let { loadPhoto(it) }
+        refreshFriends(quiet = true)
     }
 
     fun loadPhoto(url: String) {

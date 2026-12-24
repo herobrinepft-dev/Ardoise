@@ -4,6 +4,7 @@ import androidx.compose.ui.platform.LocalContext
 import fr.ardoise.app.data.EasterEggs
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -49,6 +50,23 @@ fun HomeworkScreen(vm: AppViewModel) {
         wasAllDone = allDone
     }
 
+    LaunchedEffect(Unit) { fr.ardoise.app.data.Tasks.load(ctx) }
+    val tasks by fr.ardoise.app.data.Tasks.list.collectAsStateWithLifecycle()
+    var showTaskDialog by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf<fr.ardoise.app.data.Tasks.Task?>(null) }
+    if (showTaskDialog) TaskDialog(
+        task = editing,
+        subjects = remember(all) { all.map { it.subject.lowercase().replaceFirstChar { c -> c.titlecase() } }.distinct().take(10) },
+        onDismiss = { showTaskDialog = false },
+        onSave = { title, due, subject, important ->
+            val e = editing
+            if (e == null) fr.ardoise.app.data.Tasks.add(ctx, title, due, subject, important)
+            else fr.ardoise.app.data.Tasks.update(ctx, e.copy(title = title, due = due, subject = subject, important = important))
+            showTaskDialog = false
+        },
+        onDelete = editing?.let { e -> { fr.ardoise.app.data.Tasks.remove(ctx, e.id); showTaskDialog = false } },
+    )
+
     Page(
         title = "Devoirs",
         subtitle = if (all.isEmpty()) null else "${all.size - doneCount} à faire sur ${all.size}",
@@ -88,6 +106,26 @@ fun HomeworkScreen(vm: AppViewModel) {
                         }
                     }
                 }
+            }
+
+            item {
+                SectionTitle("Mes tâches", action = {
+                    TextButton(onClick = { editing = null; showTaskDialog = true }) {
+                        Icon(Icons.Rounded.Add, null, Modifier.size(18.dp)); Spacer(Modifier.width(4.dp)); Text("Ajouter")
+                    }
+                })
+            }
+            val shownTasks = if (filter == 0) tasks.filter { !it.done } else tasks
+            if (shownTasks.isEmpty()) item {
+                Text(
+                    if (tasks.isEmpty()) "Ajoute tes propres tâches : réviser un chapitre, rapporter un livre… Elles restent sur ton téléphone."
+                    else "Toutes tes tâches sont faites ✅",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
+                )
+            }
+            items(shownTasks, key = { "task${it.id}" }) { t ->
+                TaskCard(t, today, onToggle = { fr.ardoise.app.data.Tasks.toggle(ctx, t.id) }, onEdit = { editing = t; showTaskDialog = true })
             }
 
             item {
@@ -203,4 +241,95 @@ private fun HomeworkCard(h: Homework, onToggle: () -> Unit) {
             Checkbox(checked = h.done, onCheckedChange = { onToggle() })
         }
     }
+}
+
+
+@Composable
+private fun TaskCard(t: fr.ardoise.app.data.Tasks.Task, today: LocalDate, onToggle: () -> Unit, onEdit: () -> Unit) {
+    val late = !t.done && t.due.isBefore(today)
+    AppCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).alpha(if (t.done) 0.6f else 1f)) {
+        Row(
+            Modifier.fillMaxWidth().clickable(onClick = onEdit).padding(start = 4.dp, end = 16.dp, top = 6.dp, bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Checkbox(checked = t.done, onCheckedChange = { onToggle() })
+            Column(Modifier.weight(1f)) {
+                Text(
+                    t.title, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    textDecoration = if (t.done) androidx.compose.ui.text.style.TextDecoration.LineThrough else null,
+                )
+                Text(
+                    listOfNotNull(t.due.relative(today), t.subject.ifBlank { null }).joinToString(" · "),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (late) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (t.important) Icon(Icons.Rounded.Star, "Important", tint = MaterialTheme.colorScheme.tertiary, modifier = Modifier.size(20.dp))
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun TaskDialog(
+    task: fr.ardoise.app.data.Tasks.Task?,
+    subjects: List<String>,
+    onDismiss: () -> Unit,
+    onSave: (String, LocalDate, String, Boolean) -> Unit,
+    onDelete: (() -> Unit)?,
+) {
+    val today = LocalDate.now()
+    var title by remember { mutableStateOf(task?.title ?: "") }
+    var due by remember { mutableStateOf(task?.due ?: today.plusDays(1)) }
+    var subject by remember { mutableStateOf(task?.subject ?: "") }
+    var important by remember { mutableStateOf(task?.important ?: false) }
+    var picker by remember { mutableStateOf(false) }
+    if (picker) {
+        val zone = java.time.ZoneOffset.UTC
+        val st = rememberDatePickerState(initialSelectedDateMillis = due.atStartOfDay(zone).toInstant().toEpochMilli())
+        DatePickerDialog(
+            onDismissRequest = { picker = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    st.selectedDateMillis?.let { due = java.time.Instant.ofEpochMilli(it).atZone(zone).toLocalDate() }
+                    picker = false
+                }) { Text("OK") }
+            },
+            dismissButton = { TextButton(onClick = { picker = false }) { Text("Annuler") } },
+        ) { DatePicker(st) }
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = { Icon(Icons.Rounded.AddTask, null) },
+        title = { Text(if (task == null) "Nouvelle tâche" else "Modifier la tâche") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedTextField(title, { title = it.take(200) }, label = { Text("À faire") }, singleLine = false, maxLines = 3, modifier = Modifier.fillMaxWidth())
+                Text("Pour quand ?", style = MaterialTheme.typography.labelLarge)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("Aujourd'hui" to today, "Demain" to today.plusDays(1), "Dans 1 semaine" to today.plusWeeks(1)).forEach { (l, d) ->
+                        FilterChip(selected = due == d, onClick = { due = d }, label = { Text(l) })
+                    }
+                    AssistChip(onClick = { picker = true }, label = { Text(due.short()) }, leadingIcon = { Icon(Icons.Rounded.CalendarMonth, null, Modifier.size(18.dp)) })
+                }
+                if (subjects.isNotEmpty()) {
+                    Text("Matière (facultatif)", style = MaterialTheme.typography.labelLarge)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        subjects.forEach { s -> FilterChip(selected = subject == s, onClick = { subject = if (subject == s) "" else s }, label = { Text(s, maxLines = 1) }) }
+                    }
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Important", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                    Switch(important, { important = it })
+                }
+            }
+        },
+        confirmButton = { TextButton(enabled = title.isNotBlank(), onClick = { onSave(title, due, subject, important) }) { Text("Enregistrer") } },
+        dismissButton = {
+            Row {
+                if (onDelete != null) TextButton(onClick = onDelete) { Text("Supprimer", color = MaterialTheme.colorScheme.error) }
+                TextButton(onClick = onDismiss) { Text("Annuler") }
+            }
+        },
+    )
 }

@@ -50,7 +50,11 @@ fun ArdoiseApp(vm: AppViewModel) {
             otherProfiles = vm.otherProfiles(),
             onSwitchProfile = vm::switchProfile,
         )
-        is Session.Ready -> MainShell(vm, s.account)
+        is Session.Ready -> {
+            // Terms of use and privacy policy must be accepted (again, after a major update) first.
+            val legal by vm.legalPending.collectAsStateWithLifecycle()
+            if (legal.isNotEmpty()) LegalConsentScreen(vm, legal) else MainShell(vm, s.account)
+        }
     }
 }
 
@@ -108,12 +112,10 @@ private fun MainShell(vm: AppViewModel, account: Account) {
         }
     }
 
-    // Friend code received through a link: import it and show the friends page.
+    // Friend code received through an ardoise://ami/ link: open the friends page, code pre-filled.
     val pendingFriend by vm.pendingFriendCode.collectAsStateWithLifecycle()
     LaunchedEffect(pendingFriend) {
-        val code = pendingFriend ?: return@LaunchedEffect
-        vm.pendingFriendCode.value = null
-        vm.importFriend(code)
+        if (pendingFriend == null || stack.lastOrNull() == "friends") return@LaunchedEffect
         stack.clear(); tab = Tab.HOME; stack.add("more"); stack.add("friends")
     }
 
@@ -136,6 +138,9 @@ private fun MainShell(vm: AppViewModel, account: Account) {
         snackbarHost = { SnackbarHost(snackHost) },
         contentWindowInsets = WindowInsets(0),
         bottomBar = {
+            // Full-screen experiences (games, story, snow globe) hide the tab bar.
+            val immersive = stack.lastOrNull()?.let { it.startsWith("game:") || it == "recap" || it == "snowglobe" } == true
+            if (!immersive) {
             if (fr.ardoise.app.ui.theme.LocalGlass.current) {
                 HorizontalDivider(color = androidx.compose.ui.graphics.Color.White.copy(alpha = if (fr.ardoise.app.ui.theme.LocalIsDark.current) 0.12f else 0.7f))
             }
@@ -151,6 +156,7 @@ private fun MainShell(vm: AppViewModel, account: Account) {
                         label = { Text(t.label, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium) },
                     )
                 }
+            }
             }
         },
     ) { pad ->
@@ -190,6 +196,15 @@ private fun MainShell(vm: AppViewModel, account: Account) {
                     route.startsWith("friend:") -> FriendDetailScreen(vm, nav, route.removePrefix("friend:"))
                     route == "parcoursup" -> ParcoursupScreen(vm, nav)
                     route == "eggs" -> fr.ardoise.app.ui.components.EasterEggsScreen(onBack = nav.pop)
+                    route == "focus" -> FocusScreen(vm, nav)
+                    route == "games" -> GamesScreen(nav)
+                    route == "game:math" -> MathGameScreen(nav)
+                    route == "game:flakes" -> FlakesGameScreen(nav)
+                    route == "recap" -> RecapScreen(vm, nav)
+                    route == "snowglobe" -> fr.ardoise.app.ui.components.SnowGlobeScreen(onBack = nav.pop)
+                    route == "advent" -> fr.ardoise.app.ui.components.AdventScreen(onBack = nav.pop)
+                    route == "privacy" -> PrivacyScreen(vm, nav)
+                    route.startsWith("legal:") -> LegalDocumentScreen(route.removePrefix("legal:"), onBack = nav.pop)
                     route.startsWith("psup:") -> FormationScreen(vm, nav, route.removePrefix("psup:"))
                     else -> HomeScreen(vm, nav)
                 }
@@ -197,7 +212,27 @@ private fun MainShell(vm: AppViewModel, account: Account) {
         }
     }
 
+    // Christmas Eve gift: appears on 24 December at 15:00, even while the app is open.
+    val giftCtx = androidx.compose.ui.platform.LocalContext.current
+    val giftReady by fr.ardoise.app.data.Gift.ready.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) {
+        while (true) { fr.ardoise.app.data.Gift.refresh(giftCtx); kotlinx.coroutines.delay(20_000) }
+    }
+    fr.ardoise.app.ui.components.GiftOverlay(
+        visible = giftReady,
+        onUsePalette = {
+            vm.setFestiveColors(false)
+            vm.applyPersonalization(fr.ardoise.app.data.Palettes.all.lastIndex, fr.ardoise.app.data.AppIcons.current(giftCtx))
+        },
+        onSnowGlobe = { nav.push("snowglobe") },
+    )
+
     fr.ardoise.app.ui.components.ConfettiOverlay(confetti)
+    val gifts by fr.ardoise.app.data.EasterEggs.gifts.collectAsStateWithLifecycle()
+    val sleigh by fr.ardoise.app.data.EasterEggs.sleigh.collectAsStateWithLifecycle()
+    fr.ardoise.app.ui.components.GiftRainOverlay(gifts)
+    fr.ardoise.app.ui.components.SleighOverlay(sleigh)
+
     if (showSwitcher) StudentSwitcher(vm, account) { showSwitcher = false }
 }
 

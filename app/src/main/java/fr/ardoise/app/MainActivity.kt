@@ -25,6 +25,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        runCatching { fr.ardoise.app.data.Gift.schedule(this) }
+        fr.ardoise.app.data.Gift.refresh(this)
         if (savedInstanceState == null) {
             vm.openRoute(intent?.getStringExtra(fr.ardoise.app.data.Notifier.EXTRA_ROUTE))
             vm.handleLink(intent?.data)
