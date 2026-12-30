@@ -27,6 +27,9 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         runCatching { fr.ardoise.app.data.Gift.schedule(this) }
         fr.ardoise.app.data.Gift.refresh(this)
+        runCatching { fr.ardoise.app.data.ChristmasMidnight.schedule(this) }
+        // Phone off or app closed at midnight: the Christmas wishes play at the first opening of the 25th.
+        if (fr.ardoise.app.data.ChristmasMidnight.due(this)) fr.ardoise.app.data.ChristmasMidnight.launch(this)
         if (savedInstanceState == null) {
             vm.openRoute(intent?.getStringExtra(fr.ardoise.app.data.Notifier.EXTRA_ROUTE))
             vm.handleLink(intent?.data)

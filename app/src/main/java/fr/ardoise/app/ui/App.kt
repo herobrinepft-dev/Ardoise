@@ -239,6 +239,40 @@ private fun MainShell(vm: AppViewModel, account: Account) {
         onSnowGlobe = { nav.push("snowglobe") },
     )
 
+    // Christmas midnight: plays at 00:00 sharp if the app is open, and invites to allow opening by itself.
+    LaunchedEffect(Unit) {
+        val wait = java.time.Duration.between(java.time.LocalDateTime.now(), fr.ardoise.app.data.ChristmasMidnight.nextMidnight()).toMillis()
+        if (wait in 0..(26L * 3600_000)) {
+            kotlinx.coroutines.delay(wait + 200)
+            if (fr.ardoise.app.data.ChristmasMidnight.due(giftCtx)) fr.ardoise.app.data.ChristmasMidnight.launch(giftCtx)
+        }
+    }
+    var noelInvite by remember { mutableStateOf(false) }
+    LaunchedEffect(giftReady) {
+        while (true) {
+            noelInvite = !giftReady && fr.ardoise.app.data.ChristmasMidnight.shouldInvite(giftCtx)
+            kotlinx.coroutines.delay(2_000)
+        }
+    }
+    if (noelInvite) {
+        AlertDialog(
+            onDismissRequest = { fr.ardoise.app.data.ChristmasMidnight.dismissInvite(giftCtx); noelInvite = false },
+            icon = { Text("🎅", fontSize = androidx.compose.ui.unit.TextUnit(34f, androidx.compose.ui.unit.TextUnitType.Sp)) },
+            title = { Text("Rendez-vous à minuit !") },
+            text = {
+                Text(
+                    "Le 25 décembre à minuit pile, Ardoise s'ouvrira toute seule pour te souhaiter un joyeux Noël, avec une surprise animée. 🎄\n\n" +
+                        "Pour qu'elle puisse s'ouvrir même si tu es dans une autre appli ou que ton téléphone est verrouillé, autorise-la à " +
+                        "s'afficher par-dessus les autres applis (et, sur Xiaomi, « Afficher les fenêtres pop-up en arrière-plan »).",
+                )
+            },
+            confirmButton = { TextButton(onClick = { fr.ardoise.app.data.ChristmasMidnight.openSettings(giftCtx) }) { Text("Autoriser") } },
+            dismissButton = {
+                TextButton(onClick = { fr.ardoise.app.data.ChristmasMidnight.dismissInvite(giftCtx); noelInvite = false }) { Text("Plus tard") }
+            },
+        )
+    }
+
     fr.ardoise.app.ui.components.ConfettiOverlay(confetti)
     val gifts by fr.ardoise.app.data.EasterEggs.gifts.collectAsStateWithLifecycle()
     val sleigh by fr.ardoise.app.data.EasterEggs.sleigh.collectAsStateWithLifecycle()

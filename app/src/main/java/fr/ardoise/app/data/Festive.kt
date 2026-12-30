@@ -9,12 +9,12 @@ import java.time.temporal.ChronoUnit
 
 /**
  * Christmas edition: festive colours, garland, snow, advent calendar and seasonal surprises.
- * Automatic from 1 December to 6 January, or forced on / off in Personnaliser.
+ * Automatic from 1 to 26 December (Christmas is over after that), or forced on / off in Personnaliser.
  * Device-wide setting (shared by all profiles), like the app icon.
  */
 object Festive {
     enum class Mode(val label: String, val description: String) {
-        AUTO("Auto", "Du 1er décembre au 6 janvier"),
+        AUTO("Auto", "Du 1er au 26 décembre"),
         ON("Toujours", "Même en plein mois de juillet"),
         OFF("Jamais", "Aucune décoration"),
     }
@@ -50,7 +50,7 @@ object Festive {
         _colors.value = prefs(ctx).getBoolean("festive_colors", true)
     }
 
-    fun inSeason(d: LocalDate) = d.month == Month.DECEMBER || (d.month == Month.JANUARY && d.dayOfMonth <= 6)
+    fun inSeason(d: LocalDate) = d.month == Month.DECEMBER && d.dayOfMonth <= 26
 
     /** Days left before Christmas (0 on the 25th), null outside 1–25 December. */
     fun daysToChristmas(d: LocalDate = LocalDate.now()): Long? =

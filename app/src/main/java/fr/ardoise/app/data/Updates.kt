@@ -32,6 +32,12 @@ data class Release(
 object Changelog {
     val entries = listOf(
         Release(
+            "1.9.1", "Fin de l'édition de Noël", """
+- 🧹 **Noël est passé** : les décorations de Noël (guirlande, neige, couleurs, sapin…) disparaissent automatiquement après le 26 décembre, et reviendront le 1er décembre. Tu peux toujours les forcer dans **Personnaliser**.
+- 🎄 **Rendez-vous à minuit** : l'an prochain, le 25 décembre à minuit pile, Ardoise s'ouvrira toute seule pour te souhaiter un joyeux Noël, avec une animation (feux d'artifice, traîneau du Père Noël…). Elle peut s'afficher sur l'écran verrouillé, sans montrer tes notes.
+""".trim(), LocalDate.of(2026, 12, 30),
+        ),
+        Release(
             "1.9.0", "Bulletins, documents et visite guidée", """
 - 📚 **Bulletins et documents** : retrouve tous tes bulletins et documents, classés par année, dans Mon compte › Vie scolaire.
 - 🗄️ **Archives** : les années passées sont à un geste, avec une recherche dans toutes les années.

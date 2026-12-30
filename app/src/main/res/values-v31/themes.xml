@@ -1,0 +1,8 @@
+<resources>
+    <!-- No app-icon splash before the Christmas animation. -->
+    <style name="Theme.Ardoise.Noel" parent="Theme.Ardoise">
+        <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:windowSplashScreenBackground">#FF040822</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@android:color/transparent</item>
+    </style>
+</resources>

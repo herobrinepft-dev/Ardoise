@@ -158,6 +158,10 @@ object EasterEggs {
                 showCat(ctx)
                 "## 🐱 Miaou !\n\nQuelqu'un t'observe depuis le bas de l'écran… Touche-le pour le laisser retourner à sa sieste. 😴"
             }
+            t.trim('!', '.', ' ') in setOf("/minuit", "joyeux noël", "joyeux noel") -> {
+                ChristmasMidnight.launch(ctx, preview = true)
+                "## 🎄 Joyeux Noël !\n\nUn petit aperçu de la surprise de minuit… Le 25 décembre à minuit pile, Ardoise s'ouvrira toute seule pour te la montrer. 🎅"
+            }
             t == "/blague" || t == "/joke" -> {
                 find(ctx, Egg.JOKE)
                 "## 🤡 Blague du jour\n\n" + jokes.random() + "\n\n*Tape encore **/blague** pour en avoir une autre.*"

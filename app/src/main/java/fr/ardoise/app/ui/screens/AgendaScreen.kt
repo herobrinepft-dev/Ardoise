@@ -155,7 +155,7 @@ private fun DayOffState(off: fr.ardoise.app.data.DayOff, all: Map<LocalDate, fr.
         val d = day.plusDays(i)
         if (all[d] != null) last = d else if (d.dayOfWeek.value < 6) break
     }
-    val festive = day.monthValue == 12 && day.dayOfMonth in 20..31 || day.monthValue == 1 && day.dayOfMonth <= 6
+    val festive = day.monthValue == 12 && day.dayOfMonth in 20..26
     Column(
         Modifier.fillMaxSize().padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,

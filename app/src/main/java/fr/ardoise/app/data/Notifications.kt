@@ -136,6 +136,7 @@ class CheckWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         runCatching { Legal.sync(ctx) }
         runCatching { LiveLesson.update(ctx) }
         runCatching { Gift.schedule(ctx) }
+        runCatching { ChristmasMidnight.schedule(ctx) }
         // Keep the watch up to date as well.
         val selected = account.students.getOrNull(repo.settings.selectedStudent) ?: account.students.firstOrNull()
         if (selected != null && WearSync.hasWatch(ctx)) WearSync.push(ctx, repo, account, selected)

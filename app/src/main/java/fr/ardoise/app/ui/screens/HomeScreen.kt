@@ -393,7 +393,7 @@ private fun HolidayCard(off: fr.ardoise.app.data.DayOff, next: Lesson?, today: j
                 )
             }
             Text(
-                if (today.monthValue == 12 && today.dayOfMonth >= 20 || today.monthValue == 1 && today.dayOfMonth <= 6) "🎄" else "🏖️",
+                if (today.monthValue == 12 && today.dayOfMonth in 20..26) "🎄" else "🏖️",
                 fontSize = 44.sp, modifier = Modifier.graphicsLayer { rotationZ = wave },
             )
         }

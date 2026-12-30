@@ -30,8 +30,8 @@ object Gift {
         return LocalDateTime.of(year, 12, 24, 15, 0)
     }
 
-    /** The gift waits until Epiphany (6 January) to be opened. */
-    private fun lastDay(now: LocalDateTime) = unlockAt(now).plusDays(13).withHour(23).withMinute(59)
+    /** The gift waits until the end of the Christmas season (26 December) to be opened. */
+    private fun lastDay(now: LocalDateTime) = unlockAt(now).plusDays(2).withHour(23).withMinute(59)
 
     private fun season(now: LocalDateTime) = unlockAt(now).year
 
