@@ -44,7 +44,7 @@ sealed interface AiStatus {
     data class Offline(val message: String) : AiStatus
 }
 
-data class LoginUi(val loading: Boolean = false, val error: String? = null)
+data class LoginUi(val loading: Boolean = false, val error: String? = null, val pronotePin: Boolean = false)
 
 fun Throwable.userMessage(): String = when (this) {
     is EdException -> message ?: "Erreur"
@@ -150,6 +150,54 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             }
         }
     }
+
+    // ---------- Pronote ----------
+
+    /** Stable id of this installation for Pronote's "application mobile" logins. */
+    private val pronoteUuid: String
+        get() = globalPrefs.getString("pronote_uuid", null) ?: java.util.UUID.randomUUID().toString().also {
+            globalPrefs.edit().putString("pronote_uuid", it).apply()
+        }
+
+    val isPronote: Boolean get() = repo.isPronote
+
+    /** Pronote with the address of the school's Pronote space, an identifier and a password. */
+    fun loginPronote(url: String, username: String, password: String, remember: Boolean, pin: String?) {
+        if (url.isBlank() || username.isBlank() || password.isBlank()) {
+            _loginUi.value = LoginUi(error = "Renseigne l'adresse de Pronote, ton identifiant et ton mot de passe."); return
+        }
+        runPronote(pin) {
+            fr.ardoise.app.data.PronoteCredentials(
+                fr.ardoise.app.data.PronoteSession.normalizeUrl(url), username.trim(), password,
+                fr.ardoise.app.data.PronoteCredentials.Mode.PASSWORD, pronoteUuid,
+            ) to remember
+        }
+    }
+
+    /** Pronote with the QR code of "Application mobile" (works with ENT accounts too) and its 4-digit code. */
+    fun loginPronoteQr(qr: String, code: String, remember: Boolean, pin: String?) {
+        if (code.length != 4) { _loginUi.value = LoginUi(error = "Entre le code à 4 chiffres choisi dans Pronote."); return }
+        runPronote(pin) { fr.ardoise.app.data.PronoteSession.fromQr(qr, code, pronoteUuid) to remember }
+    }
+
+    private fun runPronote(pin: String?, creds: () -> Pair<fr.ardoise.app.data.PronoteCredentials, Boolean>) {
+        _loginUi.value = LoginUi(loading = true, pronotePin = _loginUi.value.pronotePin)
+        viewModelScope.launch {
+            try {
+                val (c, remember) = creds()
+                val outcome = repo.loginPronote(c, remember, pin?.takeIf { it.isNotBlank() })
+                prepareWelcome(outcome)
+                handle(outcome)
+                _loginUi.update { it.copy(loading = false) }
+            } catch (e: fr.ardoise.app.data.PronoteException) {
+                _loginUi.value = LoginUi(error = e.message, pronotePin = e.needPin || _loginUi.value.pronotePin)
+            } catch (e: Exception) {
+                _loginUi.value = LoginUi(error = e.userMessage())
+            }
+        }
+    }
+
+    fun clearLoginError() { _loginUi.value = LoginUi() }
 
     /** Demo mode: explore the app with a fictional student, without an École Directe account. */
     val isDemo: Boolean get() = repo.isDemo

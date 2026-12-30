@@ -49,6 +49,9 @@ fun ArdoiseApp(vm: AppViewModel) {
             onCancelQcm = vm::cancelQcm,
             otherProfiles = vm.otherProfiles(),
             onSwitchProfile = vm::switchProfile,
+            onPronote = vm::loginPronote,
+            onPronoteQr = vm::loginPronoteQr,
+            onClearError = vm::clearLoginError,
         )
         is Session.Ready -> {
             // Terms of use and privacy policy must be accepted (again, after a major update) first.

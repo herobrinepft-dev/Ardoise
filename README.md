@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <b>Ardoise</b> est une application Android <b>non officielle</b> pour <b>École Directe</b> : notes, devoirs, emploi du temps,
+  <b>Ardoise</b> est une application Android <b>non officielle</b> pour <b>École Directe</b> et <b>Pronote</b> : notes, devoirs, emploi du temps,
   messagerie et vie scolaire dans une interface moderne, rapide et agréable — avec une app <b>Wear OS</b>, un assistant IA,
   un mode révision, des jeux et des amis.
 </p>
@@ -89,7 +89,7 @@ les dernières notes et les informations de l'établissement. Pendant les vacanc
     <td>
       <ul>
         <li>Cahier de textes clair, contrôles mis en avant, pièces jointes</li>
-        <li>Coche ce qui est fait — c'est synchronisé avec École Directe</li>
+        <li>Coche ce qui est fait — c'est synchronisé avec École Directe ou Pronote</li>
         <li><b>Mes tâches</b> : ajoute tes propres choses à faire (date, matière, importante) — elles restent sur ton téléphone</li>
         <li>Notification des nouveaux devoirs</li>
       </ul>
@@ -196,7 +196,7 @@ mises à jour intégrées depuis GitHub, notifications en arrière-plan… et pr
 
 ### 1. Sur ton téléphone Android
 
-**Prérequis** : Android 8.0 ou plus récent, et un compte École Directe (élève ou parent) — ou rien du tout pour le mode démo.
+**Prérequis** : Android 8.0 ou plus récent, et un compte École Directe (élève ou parent) ou Pronote (élève) — ou rien du tout pour le mode démo.
 
 1. Depuis ton téléphone, ouvre la [**dernière version**](https://github.com/herobrinepft-dev/Ardoise/releases/latest)
    et touche **`Ardoise-x.y.z.apk`** dans la section *Assets*.
@@ -205,7 +205,7 @@ mises à jour intégrées depuis GitHub, notifications en arrière-plan… et pr
 4. Touche **Installer**. Si *Play Protect* affiche un avertissement (normal pour une app hors Play Store),
    choisis **Plus de détails › Installer quand même**.
 5. Lance **Ardoise**, puis :
-   - connecte-toi avec tes **identifiants École Directe** (la question de sécurité éventuelle s'affiche dans l'app),
+   - connecte-toi avec tes **identifiants École Directe** (la question de sécurité éventuelle s'affiche dans l'app), ou touche **Ton établissement utilise Pronote ?** pour scanner le QR code de Pronote ou entrer tes identifiants Pronote,
      ou touche **Découvrir sans compte** pour le mode démo ;
    - lis et accepte les **CGU** et la **politique de confidentialité** ;
    - autorise les **notifications** pour être prévenu des nouvelles notes, devoirs et messages.
@@ -295,16 +295,16 @@ Pour développer en local : `npm run local` lance l'API sur `http://localhost:87
 
 ```mermaid
 flowchart LR
-  A[📱 Ardoise] -- identifiants, notes, devoirs --> ED[(École Directe)]
+  A[📱 Ardoise] -- identifiants, notes, devoirs --> ED[(École Directe<br/>ou Pronote)]
   A -- questions anonymisées, avec ton accord --> IA[Assistant IA]
   A -- compte anonyme, code d'ami, emploi du temps partagé --> S[Serveur Ardoise<br/>Cloudflare + Turso]
   A -- vérification des mises à jour --> G[GitHub]
   W[⌚ Montre] <-- synchronisation locale --> A
 ```
 
-- Ardoise se connecte **directement** à École Directe : tes identifiants ne passent par aucun autre serveur
+- Ardoise se connecte **directement** à École Directe ou au serveur Pronote de ton établissement : tes identifiants ne passent par aucun autre serveur
   et sont **chiffrés** sur ton téléphone.
-- Tes notes, messages et devoirs restent entre ton téléphone et École Directe.
+- Tes notes, messages et devoirs restent entre ton téléphone et ton service scolaire (École Directe ou Pronote).
 - L'**assistant IA** ne reçoit ni ton nom, ni ton identifiant, ni ton établissement, et seulement après ton accord.
 - Le **serveur Ardoise** (facultatif) ne connaît qu'un compte anonyme : le nom affiché que tu choisis, ton code d'ami,
   tes amis et l'emploi du temps que tu décides de partager. Tu peux tout supprimer depuis **Mon compte › Confidentialité**.
@@ -364,7 +364,7 @@ Oui. Avec plusieurs enfants, passe de l'un à l'autre depuis **Mon compte › Ch
 ## ⚠️ Avertissement
 
 Ardoise est une application **non officielle**. École Directe est une marque de son propriétaire respectif ;
-cette application n'est ni affiliée, ni approuvée, ni sponsorisée par École Directe / Aplim.
+cette application n'est ni affiliée, ni approuvée, ni sponsorisée par École Directe / Aplim, ni par Index Éducation (Pronote).
 Son utilisation se fait sous ta propre responsabilité.
 
 ## 🤝 Contribution

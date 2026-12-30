@@ -46,12 +46,34 @@ class Repository(private val appContext: Context) {
     var isDemo: Boolean = secure.get("demo") == "1"
         private set
 
-    val hasSavedLogin: Boolean get() = isDemo || (secure.get("username") != null && secure.get("password") != null)
+    val hasSavedLogin: Boolean get() = isDemo || secure.get("pronote") != null || (secure.get("username") != null && secure.get("password") != null)
+
+    /** The account comes from Pronote instead of École Directe. */
+    val isPronote: Boolean get() = api.pronote != null
+
+    /**
+     * Logs in to Pronote (identifiers or QR code). [remember] keeps what is needed for the next
+     * login, encrypted: the identifiers, or the mobile token (renewed at each login).
+     */
+    suspend fun loginPronote(creds: PronoteCredentials, remember: Boolean, pin: String? = null): LoginOutcome {
+        if (isDemo) { secure.put("demo", null); isDemo = false; api.demo = false; cache.clear() }
+        val bridge = PronoteBridge(creds) { updated -> if (remember) secure.put("pronote", updated.toJson()) }
+        val session = bridge.connect(pin)
+        if (remember && creds.mode == PronoteCredentials.Mode.PASSWORD) secure.put("pronote", creds.toJson())
+        api.pronote = bridge
+        api.token = "pronote"
+        val data = bridge.account(session)
+        val acc = Account.parse(data)
+        account = acc
+        cache.put("account", data.toString())
+        return LoginOutcome.LoggedIn(acc)
+    }
 
     /** Opens Ardoise with a fictional student, without any École Directe account. */
     fun startDemo(): LoginOutcome {
         secure.put("demo", "1")
         isDemo = true
+        api.pronote = null
         api.demo = true
         api.token = "demo"
         val data = DemoData.account()
@@ -63,6 +85,7 @@ class Repository(private val appContext: Context) {
 
     suspend fun login(username: String, password: String, remember: Boolean): LoginOutcome {
         if (isDemo) { secure.put("demo", null); isDemo = false; api.demo = false; cache.clear() }
+        api.pronote = null
         sessionCreds = username to password
         pendingRemember = remember
         return when (val r = api.login(username, password, storedFa())) {
@@ -97,6 +120,15 @@ class Repository(private val appContext: Context) {
     /** Silent login at startup; falls back to the cached account when offline. */
     suspend fun autoLogin(): LoginOutcome? {
         if (isDemo) return startDemo()
+        PronoteCredentials.fromJson(secure.get("pronote"))?.let { creds ->
+            return try {
+                loginPronote(creds, remember = true)
+            } catch (e: PronoteException) {
+                offlinePronote(creds) ?: throw e
+            } catch (e: Exception) {
+                offlinePronote(creds) ?: throw e
+            }
+        }
         val u = secure.get("username") ?: return null
         val p = secure.get("password") ?: return null
         return try {
@@ -107,6 +139,12 @@ class Repository(private val appContext: Context) {
         } catch (e: Exception) {
             offlineAccount() ?: throw e
         }
+    }
+
+    /** Offline: cached data, and Pronote is contacted again at the next refresh. */
+    private fun offlinePronote(creds: PronoteCredentials): LoginOutcome? {
+        api.pronote = PronoteBridge(creds) { updated -> secure.put("pronote", updated.toJson()) }
+        return offlineAccount()
     }
 
     private fun offlineAccount(): LoginOutcome? {
@@ -121,6 +159,7 @@ class Repository(private val appContext: Context) {
         secure.clear()
         isDemo = false
         api.demo = false
+        api.pronote = null
         cache.clear()
         docsDir().deleteRecursively()
         avatars.clear()

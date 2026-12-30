@@ -43,7 +43,14 @@ fun LoginScreen(
     onCancelQcm: () -> Unit,
     otherProfiles: List<fr.ardoise.app.data.Profiles.Profile> = emptyList(),
     onSwitchProfile: (String) -> Unit = {},
+    onPronote: (url: String, user: String, pass: String, remember: Boolean, pin: String?) -> Unit = { _, _, _, _, _ -> },
+    onPronoteQr: (qr: String, code: String, remember: Boolean, pin: String?) -> Unit = { _, _, _, _ -> },
+    onClearError: () -> Unit = {},
 ) {
+    var pronote by rememberSaveable { mutableStateOf(false) }
+    if (pronote) {
+        PronoteLoginDialog(ui, onDismiss = { pronote = false; onClearError() }, onPassword = onPronote, onQr = onPronoteQr)
+    }
     var user by rememberSaveable { mutableStateOf("") }
     var pass by rememberSaveable { mutableStateOf("") }
     var remember by rememberSaveable { mutableStateOf(true) }
@@ -206,6 +213,17 @@ fun LoginScreen(
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                         modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
                     )
+                    Spacer(Modifier.height(14.dp))
+                    HorizontalDivider(color = cs.outlineVariant)
+                    TextButton(
+                        onClick = { onClearError(); pronote = true },
+                        enabled = !ui.loading,
+                        modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+                    ) {
+                        Icon(Icons.Rounded.SwapHoriz, null, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("Ton établissement utilise Pronote ?", style = MaterialTheme.typography.titleSmall)
+                    }
                 }
             }
 

@@ -1,13 +1,13 @@
-<!-- version: 2 | label: 2.0 | consent: yes | summary: Ajout des cartes de cantine, de TurboSelf, des liens d'invitation et du relais HTTPS de l'assistant IA. -->
+<!-- version: 3 | label: 3.0 | consent: yes | summary: Ajout de la connexion avec Pronote. -->
 # Politique de confidentialité
 
-*Version 2.0 — en vigueur le 24 décembre 2026*
+*Version 3.0 — en vigueur le 30 décembre 2026*
 
 Ardoise est conçue pour garder un maximum de choses **sur ton téléphone**. Voici exactement ce qui part, où, et pourquoi.
 
 ## 1. Ce qui reste sur ton téléphone
 
-- Tes identifiants École Directe (s'ils sont mémorisés), **chiffrés** avec une clé du système Android.
+- Tes identifiants École Directe ou Pronote (s'ils sont mémorisés), ou ton jeton de connexion Pronote, **chiffrés** avec une clé du système Android.
 - Tes notes, ton emploi du temps, tes devoirs et tes messages, mis en cache pour fonctionner hors ligne.
 - Tes bulletins et documents scolaires que tu as téléchargés.
 - Tes cartes de cantine (nom, numéro, solde, notes), ajoutées à la main, depuis une photo ou depuis ton badge École Directe. Elles ne sont envoyées nulle part.
@@ -15,9 +15,11 @@ Ardoise est conçue pour garder un maximum de choses **sur ton téléphone**. Vo
 
 Tout cela est effacé quand tu te déconnectes ou que tu désinstalles l'application.
 
-## 2. École Directe
+## 2. École Directe et Pronote
 
 Pour afficher tes informations, Ardoise échange directement avec les serveurs d'École Directe (Aplim), comme le site officiel. Ces données sont régies par la politique de confidentialité d'École Directe et de ton établissement.
+
+Si tu te connectes avec **Pronote**, Ardoise échange directement avec le **serveur Pronote de ton établissement** (logiciel d'Index Éducation), comme le site Pronote : ton identifiant et ton mot de passe, ou le jeton du QR code, ne sont envoyés qu'à ce serveur. Avec le QR code, Ardoise garde un **jeton de connexion** (renouvelé à chaque connexion) et un identifiant aléatoire de l'application, jamais ton mot de passe. Ces données sont régies par la politique de confidentialité de ton établissement et d'Index Éducation. Tout est effacé quand tu te déconnectes.
 
 ## 3. TurboSelf (facultatif)
 
@@ -37,7 +39,7 @@ Quand tu acceptes ces documents, Ardoise crée un **compte anonyme** sur son ser
 | Préférences d'affichage (thème, couleurs…) | Les sauvegarder |
 | Versions des CGU et de cette politique acceptées, avec la date | Prouver ton accord et te redemander si elles changent |
 
-Le serveur **ne reçoit jamais** : ton identifiant ou ton mot de passe École Directe, tes notes, tes messages, ton adresse, ni ton nom complet (sauf si tu l'écris toi-même comme nom affiché).
+Le serveur **ne reçoit jamais** : ton identifiant ou ton mot de passe École Directe ou Pronote, tes notes, tes messages, ton adresse, ni ton nom complet (sauf si tu l'écris toi-même comme nom affiché).
 
 Un emploi du temps partagé est supprimé de lui-même à sa date d'expiration (40 jours au maximum) ou dès que tu mets le partage en pause.
 

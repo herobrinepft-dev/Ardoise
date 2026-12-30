@@ -74,6 +74,10 @@ class EdApi {
     @Volatile
     var demo: Boolean = false
 
+    /** Pronote account: every call is answered from Pronote, translated to this format (see [PronoteBridge]). */
+    @Volatile
+    var pronote: PronoteBridge? = null
+
     /** Temporary token returned with a 250 (double auth) login response, sent as `2fa-token`. */
     @Volatile
     private var twoFaToken: String? = null
@@ -182,6 +186,7 @@ class EdApi {
         retry: Boolean = true,
     ): JSONObject {
         if (demo) return DemoData.respond(path, verbe, payload, query)
+        pronote?.let { return it.respond(path, verbe, payload) }
         val tokenUsed = token
         val json = withContext(Dispatchers.IO) {
             val sep = if (path.contains('?')) "&" else "?"
@@ -205,6 +210,7 @@ class EdApi {
      */
     suspend fun downloadDocument(id: Int, type: String, archiveYear: String?, retry: Boolean = true): ByteArray {
         if (demo) return DemoData.documentFile(id)
+        if (pronote != null) throw EdException(-1, "Les documents ne sont pas encore disponibles avec Pronote.")
         val tokenUsed = token
         val payload = JSONObject().put("forceDownload", 0)
         if (archiveYear != null) payload.put("archive", true).put("anneeArchive", archiveYear)
@@ -230,7 +236,7 @@ class EdApi {
         throw EdException(code, friendly(code, json.str("message").ifBlank { "Le document n'a pas pu être téléchargé." }))
     }
 
-    suspend fun download(url: String): ByteArray? = if (demo) null else withContext(Dispatchers.IO) {
+    suspend fun download(url: String): ByteArray? = if (demo || pronote != null) null else withContext(Dispatchers.IO) {
         val full = if (url.startsWith("//")) "https:$url" else url
         runCatching {
             http.newCall(base(full).get().build()).execute().use { r ->

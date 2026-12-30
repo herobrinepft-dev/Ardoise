@@ -1,13 +1,13 @@
-<!-- version: 1 | label: 1.0 | consent: yes | summary: Première version des conditions d'utilisation. -->
+<!-- version: 2 | label: 2.0 | consent: yes | summary: Ardoise fonctionne aussi avec Pronote. -->
 # Conditions générales d'utilisation
 
-*Version 1.0 — en vigueur le 18 décembre 2026*
+*Version 2.0 — en vigueur le 30 décembre 2026*
 
 ## 1. Ce qu'est Ardoise
 
-Ardoise est une application **gratuite et non officielle** qui affiche les informations de ton compte École Directe (notes, emploi du temps, devoirs, messages, vie scolaire) et ajoute des fonctions pratiques : assistant IA, amis, widget, montre, Parcoursup.
+Ardoise est une application **gratuite et non officielle** qui affiche les informations de ton compte **École Directe** ou **Pronote** (notes, emploi du temps, devoirs et, avec École Directe, messages et vie scolaire) et ajoute des fonctions pratiques : assistant IA, amis, widget, montre, Parcoursup.
 
-Ardoise n'est **ni éditée, ni approuvée, ni soutenue** par Aplim / École Directe ou par ton établissement. Les données scolaires affichées viennent d'École Directe : en cas de doute, c'est École Directe qui fait foi.
+Ardoise n'est **ni éditée, ni approuvée, ni soutenue** par Aplim / École Directe, par Index Éducation / Pronote ou par ton établissement. Les données scolaires affichées viennent d'École Directe ou de Pronote : en cas de doute, c'est le service officiel qui fait foi.
 
 ## 2. Accepter ces conditions
 
@@ -15,10 +15,10 @@ En cochant la case et en appuyant sur « Accepter et continuer », tu acceptes c
 
 Si une nouvelle version change tes droits ou tes obligations, Ardoise te demandera de l'accepter à nouveau avant de continuer.
 
-## 3. Ton compte École Directe
+## 3. Ton compte École Directe ou Pronote
 
-- Tu te connectes avec **tes propres identifiants** École Directe (ou ceux de ton enfant si tu es parent).
-- Ton identifiant et ton mot de passe ne sont envoyés **qu'à École Directe**. S'ils sont mémorisés, c'est **chiffré sur ton téléphone**.
+- Tu te connectes avec **tes propres identifiants** École Directe (ou ceux de ton enfant si tu es parent), ou avec ton compte **Pronote** (identifiants, ou QR code de l'application mobile Pronote).
+- Tes identifiants ne sont envoyés **qu'à École Directe**, ou **qu'au serveur Pronote de ton établissement**. S'ils sont mémorisés, c'est **chiffré sur ton téléphone**. Avec le QR code de Pronote, Ardoise garde seulement un jeton de connexion, renouvelé à chaque connexion, et jamais ton mot de passe.
 - Tu ne dois pas utiliser Ardoise pour accéder au compte de quelqu'un d'autre sans son accord.
 - Le **mode démo** affiche des données entièrement fictives.
 
@@ -36,11 +36,11 @@ L'assistant IA est **facultatif** et ne fonctionne qu'après ton accord explicit
 
 ## 6. Disponibilité
 
-Ardoise est fournie **telle quelle**, sans garantie. Elle peut cesser de fonctionner si École Directe change son service, ou être interrompue pour maintenance. Nous faisons de notre mieux, mais nous ne pouvons pas être tenus responsables d'une information manquante, d'un devoir oublié ou d'une note mal affichée.
+Ardoise est fournie **telle quelle**, sans garantie. Elle peut cesser de fonctionner si École Directe ou Pronote change son service, ou être interrompue pour maintenance. Nous faisons de notre mieux, mais nous ne pouvons pas être tenus responsables d'une information manquante, d'un devoir oublié ou d'une note mal affichée.
 
 ## 7. Propriété
 
-Le code d'Ardoise est publié sur GitHub (github.com/herobrinepft-dev/Ardoise). Les noms « École Directe » et « Parcoursup » appartiennent à leurs propriétaires respectifs.
+Le code d'Ardoise est publié sur GitHub (github.com/herobrinepft-dev/Ardoise). Les noms « École Directe », « Pronote » et « Parcoursup » appartiennent à leurs propriétaires respectifs.
 
 ## 8. Fin d'utilisation
 

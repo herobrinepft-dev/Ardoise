@@ -358,7 +358,7 @@ private fun FinalArt(enter: State<Float>) {
 private fun tourPages(name: String) = listOf(
     TourPage(listOf(Color(0xFF4F46E5), Color(0xFFEC4899), Color(0xFF0EA5E9)), "Bienvenue",
         if (name.isNotBlank()) "Salut $name ! 👋" else "Bienvenue ! 👋",
-        "Ardoise, c'est ton École Directe en plus beau, plus rapide et plus fun. Petit tour en 30 secondes ?") { WelcomeArt(it) },
+        "Ardoise, c'est ta vie scolaire en plus beau, plus rapide et plus fun. Petit tour en 30 secondes ?") { WelcomeArt(it) },
     TourPage(listOf(Color(0xFF0EA5E9), Color(0xFF6366F1), Color(0xFF22D3EE)), "Notes",
         "Tes notes, en un coup d'œil",
         "Moyennes calculées, évolution, simulateur de notes et notification dès qu'une nouvelle note tombe.") { GradesArt(it) },
